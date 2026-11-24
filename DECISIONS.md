@@ -41,3 +41,37 @@ Non-obvious calls made while building this repo, with the date, written by the A
   folder: `Main` (the scripts compile it into `target/demo-classes`) and `Counts.block()` (it counts the current
   folder, so `counts` is run from the repo root). No behaviour change beyond the list.
 - `mvnw` and `demo.sh` are marked executable with `git update-index --chmod=+x`.
+
+### B2. Model documents written from the build spec section 5, before the oracle step (2026-11-24)
+
+- `docs/MODEL.md`, `docs/FORMAT.md` and `docs/ASSUMPTIONS.md` were written by the manager from the build spec
+  sections 5.1 to 5.5 (build plan step 2). This step ran no Java, for the reason in B1.
+- The plan order and its tie rule are fixed in `docs/ASSUMPTIONS.md` entry 8, before the oracle step.
+- The man page and the RFCs are cited by option name and section number only; no text from them is copied. The
+  claims were checked against the saved copies. One change came from that check: RFC 1812 section 5.2.4.3 has a
+  packet with no remaining route discarded as unreachable, but that section does not itself call for an ICMP reply,
+  so the documents say the model "models no ICMP reply" and do not attribute a reply to RFC 1812.
+- `docs/ASSUMPTIONS.md` has the twelve entries the spec requires and four more (13 to 16). The extra entries, and
+  the matching rules in `docs/FORMAT.md` and `docs/MODEL.md`, settle points that section 5 leaves open, so that the
+  oracle and the builders read the same rule. Each is a model choice:
+  1. Numbers (octets, prefix lengths, metrics, the capacity) are decimal digits with no sign and no leading zero.
+  2. A prefix needs its `/n`. `default` is accepted in both input files as a spelling of `0.0.0.0/0`, and output
+     always writes `0.0.0.0/0`.
+  3. The word `unicast` is not written in `kernel.txt`; a line starting with it is refused as an unknown word.
+  4. Line rules: a comment line has `#` as its first character; a blank line is empty or holds only spaces; any
+     character outside printable ASCII is refused, a tab included; lines end with LF or CR LF; "1 MB" means
+     1,048,576 bytes; the 400-character line limit does not count the line ending.
+  5. Where a refusal is reported: a same-prefix, same-metric pair on the later route's line, naming the earlier
+     one; a table over its capacity on the first entry line past the capacity; a missing capacity line on the
+     first line that is not a comment or blank. A second `capacity` line is refused. A table file with a capacity
+     line and no entries is an empty table, not a refusal.
+  6. The printed grid writes a range as a prefix whenever its addresses are those of one prefix, whether or not
+     that prefix is in either input; otherwise as `first-last`.
+  7. `expected.txt`: its lines come in the order range, prefix, step, then one peak or refused line; every case
+     that is not refused has exactly one peak line, also when its plan is empty; comment and blank lines are
+     allowed as in the input files.
+  8. Next hops sort by gateway address as unsigned values, then by device name in ASCII order.
+  9. Why rule 7 takes the kernel word from the kernel's answer: unicast for forward, blackhole for drop,
+     unreachable for trap. This is unambiguous while `prohibit` is refused. Drill 3 maps prohibit to trap as
+     well, so whoever writes it has to revisit this word.
+  10. A peak equal to the capacity fits; only a peak greater than the capacity is refused.
