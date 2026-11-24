@@ -468,3 +468,57 @@ Non-obvious calls made while building this repo, with the date, written by the A
   (`ProhibitRouteTest`). `.\mvnw.cmd -B verify`: BUILD SUCCESS, 49 tests, 0 failures, 0 errors, 1 skipped. Free
   memory was read before every Maven, demo and java run of this step; no reading was below the 300 MB floor of
   R3-D37, so no run waited. Every reading is in `C:\scratch\route-reconcile-memory.log`.
+
+### M5. Kernel selection and the reconciler (2026-11-24)
+
+- Started after the oracle's cases were committed (O2). Built from spec sections 5.1, 5.3, 6 (row `routes.reconcile`),
+  8 step 5 and 11 (rows Oracle cases and Ranges), and `docs/MODEL.md` sections 4 and 6. New in `routes.reconcile`:
+  `KernelRoutes`, `Probes`, `PrefixDiff` (with `Kind`), `DisagreementRange` and `Reconciler`. New tests:
+  `KernelRoutesTest`, `ReconcilerTest` and `CaseFactoryTest`, with the test-only case helper `routes.OracleCase`.
+- `KernelRoutes.desired` keeps, per prefix, a map from metric to route and takes its first entry, the lowest metric.
+  It throws `IllegalArgumentException` on any same-prefix, same-metric pair, also one above the lowest metric, with a
+  message naming both lines. The reader refuses such pairs first, so this is only a second guard.
+- `Reconciler.ranges` looks the desired table up through a `ForwardingTable` (its capacity, the map's size, is never
+  used), as `docs/MODEL.md` section 5 says both tables are looked up the same way. It walks the probes in order: each
+  probe starts a stretch that ends just before the next probe, and neighbouring stretches join while the kernel's
+  `Match` and the table's `Match` both stay equal. `Match` equality compares the prefix as well as the answer, so a
+  run ends where either matched prefix changes. A run whose answers differ is a range; the last one ends at
+  255.255.255.255 when no probe follows it.
+- The why text applies the seven rules of `docs/MODEL.md` 6.4 in order. Rule 1 is checked as written (no T and a
+  kernel answer that is not none), although a range with no T always has a kernel answer. Rule 7 takes the kernel
+  word from the kernel's answer (B2 item 9). In a `PrefixDiff`, the side that lacks the prefix has the answer none.
+- `OracleCase` reads every folder under `cases/`, sorted by name, through the two readers, and reads `expected.txt`
+  into typed lines: a `Kind` named by the first word (a word that names no kind is refused) and the whole text.
+  Comment and blank lines are skipped. `CaseFactoryTest` makes one dynamic container per case, with one dynamic test
+  per `range` and `prefix` line (the tool produces that line) and one test that the tool's `range` and `prefix` lines
+  equal the expected ones in the same order, so no line is produced that is not expected. It needs at least 13
+  folders. The 16 cases hold 24 `range` and 28 `prefix` lines, so it runs 68 dynamic tests. The `step`, `peak` and
+  `refused` lines are read but not yet checked; module 6 adds them.
+- Oracle cases: every `range` and `prefix` line matched; no mismatch to report, and no case file was changed. A
+  scratch program outside the repo (`C:\scratch\route-reconcile-m5\CaseWhys.java`, run against `target/classes`)
+  printed the matched prefixes and why text of all 24 ranges; each why text equals the one `cases/NOTES.md` gives
+  for that range. No case reaches the plural form of rule 5 (`cases/NOTES.md` says so too); `ReconcilerTest` covers
+  it.
+- Tests: `KernelRoutesTest` (the lowest metric wins over each other type, wherever it is listed, with metric
+  4294967295 against 0; unicast maps to forward with its whole set, blackhole to drop, unreachable to trap; a tie
+  above the lowest metric throws, naming both lines). `ReconcilerTest` (prefix differences of each kind with both
+  answers, an equal set in another order not listed, empty tables giving nothing; a run split where the kernel's
+  matched prefix changes and back, three ranges with the same pair of answers; a run split where the table's
+  matched prefix changes, two ranges; every why rule in order, with both forms of rule 5, a superset for rule 6 and
+  three forms of rule 7; the probe set holding 0.0.0.0, 127.255.255.255 and 128.0.0.0, and no address after
+  255.255.255.255).
+- Four faults were planted together and the three test classes run against them; then the files were restored from
+  a copy and `diff` against the copy printed nothing. Keeping the highest metric was caught by `KernelRoutesTest`
+  and the `lowest-metric` case; no after-last probe by the probe test and the case lines; the singular form for
+  every rule 5 text by the why test. Joining stretches on equal answers alone, run again as the only fault, was
+  caught by both split tests and by the `adjacent-runs` case (`nested-adds` does not catch it, because its two
+  kernel answers differ).
+- Line budget: `.\demo.cmd counts` gave 1590 counted lines before and 1985 after, so the module used 395 against its
+  budget of 260, 135 over (an awk copy of the `LineCounter` rule: 154 main, 241 test). The first green version used
+  411; the type-mapping test was merged into the lowest-metric test and the line kind read with `valueOf`. Modules 2
+  to 5 together are 524 lines over their budgets. The count before module 6 already passes the 1,950 line of the
+  size checkpoint in `docs/BUILD_PLAN.md`; reported to the manager. The build limit of 2,800 is not reached.
+- `.\mvnw.cmd -B "-Dtest=KernelRoutesTest,ReconcilerTest,CaseFactoryTest" test`: 75 tests, 0 failures.
+  `.\mvnw.cmd -B verify`: BUILD SUCCESS, 124 tests, 0 failures, 0 errors, 1 skipped. Free memory was read before
+  every Maven, demo and java run of this step; no reading was below the 300 MB floor of R3-D37, so no run waited.
+  Every reading is in `C:\scratch\route-reconcile-memory.log`.
