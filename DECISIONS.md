@@ -334,3 +334,56 @@ Non-obvious calls made while building this repo, with the date, written by the A
   `.\mvnw.cmd -B verify`: BUILD SUCCESS, 28 tests, 0 failures, 0 errors, 0 skipped. Free memory was read before
   every Maven, demo and java run of this step; no reading was below the 300 MB floor of R3-D37, so no run waited.
   Every reading is in `C:\scratch\route-reconcile-memory.log`.
+
+### M3. Answers and the table model (2026-11-24)
+
+- Built from spec sections 5.1, 5.4, 6 (row `routes.model`, and `OpKind` and `Op` of row `routes.plan`) and 10.1,
+  and `docs/MODEL.md` sections 2 and 3. New: `routes.model.Answer` (with the nested records `Forward`, `Drop`,
+  `Trap` and `NoRoute`), `RouteType`, `KernelRoute`, `Match` and `ForwardingTable`; `routes.plan.OpKind` and `Op`;
+  `AnswerTest` and `ForwardingTableTest`.
+- `Answer.show()` is a default method that returns `describe()`; `Forward` and `NoRoute` override it (`via A D, A D`
+  and `no route`). `Forward` copies its hops into a new plain `TreeSet`, so a set handed in with another comparator
+  is sorted again by `NextHop`'s own order (address unsigned, then device in ASCII order). It refuses an empty set
+  and holds the copy unmodifiable. Equality is the records' own, which compares the hop sets as sets.
+- `Match` refuses `none` with a prefix and any other answer without one (`docs/MODEL.md` section 3). So a table
+  entry whose answer is `none` is refused when a lookup reaches it, not when the table is made.
+- `KernelRoute` is a plain record with no checks and no copy of its hop set: the reader (module 4) checks that a
+  unicast route has next hops and the other types have none, and should pass a new set for each route.
+- `ForwardingTable` copies the given map into a new plain `TreeMap` and builds its own `LpmTrie`. `with(op)` copies
+  the entries, applies the op (`ADD` and `CHANGE` put, `DELETE` removes) and builds a new table with the same
+  capacity, so every op costs one copy of the table. Nothing compares the size with the capacity, and the capacity
+  itself is not range-checked (the table reader checks 1 to 100000).
+- `Op` makes the field rules of `docs/BUILD_PLAN.md` module 3 true by construction, as two checks: the answer is
+  `none` only for `DELETE`, and the before answer is `none` only for `ADD`. `with` does not compare `before` with
+  the table: every prefix has at most one op in a plan, and the case and convergence tests of modules 5 and 6 would
+  catch an op made from the wrong table.
+- `routes.model.ForwardingTable` imports `routes.plan.Op`, and `routes.plan.Op` imports `routes.model.Answer`. The
+  two packages depend on each other because the spec section 6 signatures do.
+- Tests: `AnswerTest` (both forms of every answer, one and two hops; hops sorted by unsigned address then device from
+  a set sorted in reverse; sets equal in any order with equal hash codes, a strict subset and a different device
+  not equal; an empty forward refused and the hop set unmodifiable and unaffected by later changes to the given
+  set; both refusals of `Match`); `ForwardingTableTest` (longest match at both ends of a /24 inside a /23 and a
+  default, and on a /32; `none` with no matching prefix and on an empty table; `with` for each kind on a new table
+  while the old one keeps its entries; capacity 1 with 4 entries and 5 after an add, no exception; `entries()` a
+  copy in prefix order that cannot be changed; the six wrong shapes of `Op` refused).
+- Faults planted in the first version, all three together, then the files restored from a copy and the restore
+  checked with grep: `Forward` keeping the given set's comparator was caught by the sort test, the table keeping the
+  caller's map by the entries test, and `with` skipping a `before` check (since removed, below) by its test.
+- Oracle cases: a scratch program outside the repo (`C:\scratch\route-reconcile-m3\CaseAnswers.java`, run against
+  `target/classes` after the trim below) read the 16 folders under `cases/` with these classes and a scratch copy of
+  the lowest-metric rule. For all 24 `range` lines, the kernel and table answers looked up at FIRST and at LAST and
+  written with `describe()` equal the expected text. All 68 answer texts in `range` and `step` lines parse and are
+  written back unchanged. The 26 `step` lines, applied in order with `with` and `before` taken from the table, leave
+  in every case that is not refused the kernel's desired entries and the same capacity. 220 checks, no difference.
+  No case file was changed.
+- Line budget: `.\demo.cmd counts` gave 786 counted lines before and 1093 after, so the module used 307 against its
+  budget of 170, 137 over (an awk copy of the `LineCounter` rule: 142 main, 165 test). The first green version used
+  354. To reach the smallest honest version, these were removed: the `KernelRoute` checks and hop copy, the table
+  constructor's refusal of a `none` entry (`Match` refuses it at lookup), the `before` check in `with`, and
+  assertions that repeated others. The seven public types of spec section 6 take 142 lines without tests, against a
+  budget of 170 with tests. Modules 2 and 3 together are 192 lines over their budgets (55 and 137), reported to the
+  manager; the build limit of 2,800 is not reached.
+- `.\mvnw.cmd -B "-Dtest=AnswerTest,ForwardingTableTest" test`: 11 tests, 0 failures. `.\mvnw.cmd -B verify`: BUILD
+  SUCCESS, 39 tests, 0 failures, 0 errors, 0 skipped. Free memory was read before every Maven, demo and java run of
+  this step; no reading was below the 300 MB floor of R3-D37, so no run waited. Every reading is in
+  `C:\scratch\route-reconcile-memory.log`.
