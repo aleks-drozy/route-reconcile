@@ -257,3 +257,36 @@ Non-obvious calls made while building this repo, with the date, written by the A
 - No check failed, so no source, script or test changed. `git status --porcelain` was empty after the runs
   (`target/` is ignored). `demo.sh` is not among the step 1 checks and was not run here; the DevOps clean-clone
   step runs it.
+
+## Modules
+
+### M1. Source guards copied from fund-report-preflight at 1517c72 (2026-11-24)
+
+- Precondition: the deferred plan step 1 checks had already passed (B4), so they were not run again.
+- `RepoFiles`, `AsciiSourceTest` and `DeterminismRulesTest` were read with
+  `git -C C:\Users\Alex\Projects\fund-report-preflight show 1517c72:src/test/java/preflight/<name>.java` and
+  adapted here, package `routes`. The source repo was not changed.
+- `RepoFiles`: as copied, apart from the package and the example in one comment.
+- `AsciiSourceTest`: the three exempt schema files and their check are gone, so no file is exempt. The folders not
+  walked are `.git` and `target` only (`report` left the list). The suffix list is the one in `docs/BUILD_PLAN.md`
+  module 1 (`.csv` and `.xsd` left it; this repo has neither). Added: one assertion that the walk reached
+  `.github/workflows/ci.yml` and `mvnw`, so a walk that found nothing cannot pass. The self-test now checks that
+  byte 127 counts as ASCII and that a no-break space (bytes C2 A0) is found at its offset.
+- `DeterminismRulesTest`: the banned list is the spec 3.3 list plus the extra calls fund-report-preflight already
+  banned (other clocks, the default locale and zone, printf, Scanner, case changes with no locale). Main code has
+  no randomness at all, so `new Random()` became `new Random(` and `new java.util.Random(`, `java.util.Random;`,
+  `ThreadLocalRandom` and `SecureRandom` were added. The `String.format` rule is unchanged: `Locale.ROOT` must
+  follow the open bracket directly. The self-test now covers a seeded `Random`, the full-name form, `Locale.ROOT`
+  given second, and one line holding a good and a bad `String.format`.
+- Two things later modules should know: the scan reads comments too, so a main-code comment naming a banned call
+  fails it; and a `String.format(` with `Locale.ROOT` on the next line is reported, so main code keeps the two on
+  one line.
+- Neither test holds a pattern for the dash characters, the company-name list or the wording list.
+- Each guard was seen to fail once on a planted file, both deleted before the commit: a `.md` file under `.github`
+  holding a no-break space was reported with its offset, and a main class holding `new java.util.Random(1)` with
+  its line.
+- `.\demo.cmd counts`: 361 counted lines before, 501 after, so the module used 140, its whole budget. Longest line
+  120 characters (limit 120), in `DeterminismRulesTest`.
+- `.\mvnw.cmd -B verify`: BUILD SUCCESS, 18 tests, 0 failures, 0 errors, 0 skipped. Free memory was read before
+  every Maven and demo run of this step and was never below 1,400 MB, against the 300 MB floor of R3-D37, so no
+  run waited. Every reading is in `C:\scratch\route-reconcile-memory.log`.
