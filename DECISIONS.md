@@ -1279,3 +1279,5 @@ Adversarial review, 2 findings:
   Free memory was read before every Maven and demo run of this step: 1524, 1511, 1472, 1482, 1482, 1477, 1477, 1515
   and 1534 MB before this entry, against the 300 MB floor of R3-D37, so no run waited. Every reading is in
   `C:\scratch\route-reconcile-memory.log`.
+
+2026-11-24. Final council review (five seats): approved for Alex's review, average 8.0, 5 of 5 approving; the record is kept outside the repo.
