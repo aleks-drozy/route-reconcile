@@ -7,8 +7,8 @@ the model every module implements. Workers read the spec sections named in their
 
 ## Where the repo stands
 
-Updated at the fixer step (`DECISIONS.md` F1) and the DevOps step (D1). Figures from `.\demo.cmd counts` at the fixer
-step's commit.
+Updated at the fixer step (`DECISIONS.md` F1), the DevOps step (D1) and the docs step (W1). Figures from
+`.\demo.cmd counts` at the fixer step's commit, and the same at the docs step.
 
 - Skeleton committed (`DECISIONS.md` B1) and its deferred checks passed (B4). Model documents committed (B2). The
   oracle's 16 cases and `cases/NOTES.md` committed (O2).
@@ -21,8 +21,9 @@ step's commit.
   left for a later step.
 - The DevOps clean-clone pass is done (`DECISIONS.md` D1, `docs/evidence/timings.txt`). Its one fix was to
   `.gitattributes`; no Java file changed.
-- Left: the README text below the first screen, the cheat sheet, acceptance, the final council review and the study
-  notes (below).
+- The README text below the first screen is written (`DECISIONS.md` W1), from the finished code. No Java file
+  changed, so the count is still 2800, and the README's timings are not drift-tested for want of Java lines.
+- Left: the cheat sheet, acceptance, the final council review and the study notes (below).
 
 ## Before module 1: the deferred skeleton checks
 

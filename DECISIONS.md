@@ -1216,3 +1216,66 @@ Adversarial review, 2 findings:
 - For the docs step: `docs/evidence/timings.txt` now exists. M8's note stands: adding its path to
   `FixturePathCaseTest` and a timing check to `ReadmeBlocksTest` needs Java lines, and this step changed no Java
   file (2800 of 2800 at F1).
+
+## Docs step
+
+### W1. README text below the first screen, written from the finished code (2026-11-24)
+
+- Plan step 10, the README part, run by an AI agent that wrote no module of this repo, from build spec section 12
+  and the finished code, model documents, cases and evidence files. Changed: `README.md` (the role line and every
+  section below the first screen), `docs/BUILD_PLAN.md` ("Where the repo stands") and this entry. No Java file,
+  script, case file or `docs/NUMBERS.md` changed.
+- First screen. Unchanged apart from the role line, which now ends with an HTML comment on the same line marking it
+  as a draft for Alex to confirm or rewrite before any push (ground rule 11, spec 12). The rendered page does not
+  show the comment, and `ReadmeFirstScreenTest` still finds the line by its start, "Commissioned by ". 36 lines sit
+  above the first `## ` heading (an awk count), against the limit of 38.
+- The block and `docs/NUMBERS.md`. `.\demo.cmd sample` printed the block and the result sentence, and `diff` against
+  the README between the sample markers printed nothing. `.\demo.cmd counts` printed `Numbers.page()`, and `diff`
+  against `docs/NUMBERS.md`, carriage returns removed, printed nothing, so that file was left as it is (2800 lines in
+  64 files, the case table unchanged).
+- Below the first screen, the spec 12 sections in its order: How it works (five paragraphs, then the links to the
+  three model documents), How the tests were checked (its six points), Commands, Limits (its nine points), Next step
+  (not built), Licence and sources. `probe` is not listed, because it was not built (C1).
+- Where each figure below the first screen comes from:
+  - 16 case folders: `ls -d cases/*/ | wc -l`, and the rows of `docs/NUMBERS.md`.
+  - "no disagreement found in 200 seeded runs" and, for each universe of `ExhaustiveUniverseTest` and
+    `ConvergenceTest`, "no violation found in 100 seeded runs", every run using randomness, with 4,096 addresses
+    each: printed by this step's first `.\mvnw.cmd -B verify`, before any edit.
+  - `plan refused: needs 3 entries at its peak; the table holds 2` and `every address goes the same way on both
+    sides`: `.\demo.cmd reconcile cases\table-too-small` (exit 1) and `.\demo.cmd reconcile cases\harmless-extra`
+    (exit 0), run in this step. Also run: `reconcile cases\no-such-case` (exit 2), `reconcile
+    cases\quiet-misroute` (exit 0), and `probe cases\quiet-misroute 10.0.0.1`, which printed the usage line and
+    exited 2, so `probe` is indeed not built.
+  - 2.636 s, 0.385 s and 0.601 s, JDK 26.0.1 and Windows 11: `docs/evidence/timings.txt`, its header and section 4,
+    as spec 12 asks.
+  - No case file changed since the oracle step: `git log --oneline -- cases` lists `ffd6576` only.
+  - The source titles, sections, blocks and the read date: `docs/MODEL.md`, section Sources.
+- Earlier findings this step answers:
+  - Honesty finding 1 (F1). Every spec 12 section now has text. Limits says that the workflow file has not been
+    run, that the repo was built and run on JDK 26 only, IPv4 and the main table only, that real `ip route` output,
+    netlink and switches are not read, and that the 100-character limit holds for the committed cases only. How the
+    tests were checked says that an AI agent wrote the expected results separately, from the three model documents,
+    saved copies of the sources and a brief only, in a folder with no code.
+  - Code finding 4 (F1). `ConvergenceTest`'s empty second plan is given as following from "no prefix difference is
+    left", not as a separate check.
+  - Adversarial finding 2 (F1). The README says that the drawn prefixes lie inside each universe, apart from a
+    default route, so no shorter covering prefix is drawn.
+- Not done, left for the orchestrator:
+  - M8, honesty finding 1 and D1 ask for `docs/evidence/timings.txt` in `FixturePathCaseTest`'s list and a timing
+    check in `ReadmeBlocksTest`. Both need Java lines, and the count is 2800 of 2800 (`StructureTest` fails above
+    it), so no Java file was changed. The README says instead that its timings are copied from that file by hand and
+    that no test compares them with it.
+  - Code finding 1 (F1) suggested a Limits line with a measured step-check time. Spec 12's Limits list has no such
+    line and this step follows that list, so none was added; S2 item 1 keeps the measured figures.
+- Kept out of the repo, as spec 12 says: the About line and the topics stay in the vault. No cheat sheet is in the
+  repo.
+- Checks on the working tree, with the patterns typed on the command line only: the dash grep of criterion 20, the
+  company-name grep of criterion 21 over the files and the wording greps of criterion 22 printed nothing; `README.md`
+  holds only printable ASCII; `ReadmeFirstScreenTest`'s pattern for a JUnit test count finds nothing in it.
+- `.\mvnw.cmd -o -B "-DargLine=-Xmx512m" verify` before any edit: BUILD SUCCESS, 261 tests, 0 failures, 0 errors, 1
+  skipped. After the README edits, `.\mvnw.cmd -o -B "-DargLine=-Xmx512m"
+  "-Dtest=ReadmeBlocksTest,ReadmeFirstScreenTest,GridPrinterTest" test`: 12 tests, 0 failures, 0 errors. The final
+  `.\mvnw.cmd -B verify` ran after this entry was written. `MAVEN_OPTS` was `-Xmx512m`, and one run went at a time.
+  Free memory was read before every Maven and demo run of this step: 1524, 1511, 1472, 1482, 1482, 1477, 1477, 1515
+  and 1534 MB before this entry, against the 300 MB floor of R3-D37, so no run waited. Every reading is in
+  `C:\scratch\route-reconcile-memory.log`.
