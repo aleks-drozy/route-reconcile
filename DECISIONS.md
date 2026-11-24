@@ -663,3 +663,54 @@ Non-obvious calls made while building this repo, with the date, written by the A
   2. Two whole-file refusals the readers make that `docs/FORMAT.md` section 4 did not list (M4): a path that does
      not exist ("no such file") and a file that cannot be read. Both are now in its list, with line 0. No code
      changed, and no oracle case holds a reader refusal, so no case is affected.
+
+## Modules after the size checkpoint
+
+### M7. Grid and plan printers (2026-11-24)
+
+- Built from spec sections 10.1, 10.2 and 11 (row Printing), `docs/MODEL.md` sections 3 and 6.3, and B2 item 6. New
+  in `routes.report`: `GridPrinter` and `PlanPrinter`. New tests: `GridPrinterTest` and `PlanPrinterTest`. No other
+  file changed; `Main` is module 8's.
+- `GridPrinter.grid` returns the title line and either the single line `every address goes the same way on both
+  sides` or the header and one entry per range. The address column is the longest range text (at least
+  `addresses`) plus 2, the kernel column the longest kernel cell (at least `kernel sends it`) plus 2, and the table
+  cell is not padded. A cell is `Answer.show()` and ` (/n)`, or `no route`. The why line is indented to the kernel
+  column. When entry line 1 would be longer than 100 characters, line 1 ends at the kernel cell and the table cell
+  gets a line of its own at the kernel column, before the why line. A range is written as a prefix when its size is
+  2^(32 - n) for some n and its first address is a multiple of that size, else as `first-last`. Every line ends
+  with a line feed.
+- `PlanPrinter.plan` returns `plan refused: needs <p> entries at its peak; the table holds <c>`, `plan: nothing to
+  change`, or the header with `peak <p> of <c>` and one line per step: `%3d`, two spaces, the kind in lower case
+  padded to 8, then for a delete the prefix and nothing more, else the prefix padded to the longest prefix in the
+  plan plus 2 and `Answer.show()`. So no line ends in a space without any trimming.
+- `GridPrinterTest`: one `@TestFactory` with a dynamic test per why rule (rule 5 in both forms, so 8), each range made
+  by `Reconciler.ranges` on two small in-memory tables from the removed why-rule test at `7ddac24`, adapted so that
+  rule 1's range prints as `first-last` and rule 2's as a prefix in neither input; each checks the whole entry
+  under the header, so a missing or extra range fails. The fallback test checks the whole grid of a 101-character
+  entry line, title and header included. The case test prints the grid and plan of every committed case through
+  `OracleCase` and checks each line for at most 100 characters and no trailing space. `PlanPrinterTest`: add, change
+  (a two-hop answer, so the joined `show()` form), delete, empty and refused.
+- Oracle cases: a scratch program outside the repo (`C:\scratch\route-reconcile-m7\PrintAll.java`, run against
+  `target/classes`) printed the grid and plan of all 16 cases. For `two-uplinks` every figure in the print layout of
+  `cases/NOTES.md` matched: columns 13 and 42, entry lines 79, 94, 79, 65 and 79, why lines 59, 58, 49, 43 and 50,
+  title 75, header 69, plan header 85, step lines 30, 44, 60, 30 and 24, and 19 lines in all. The four range texts
+  the notes name for other cases (`10.0.0.0/13`, `10.9.0.0-10.255.255.255`, `0.0.0.0/0` and
+  `10.13.1.0-10.13.3.255`) print as the notes say. Four cases print the no-disagreement line. No mismatch to report,
+  and no case file was changed. The widest line over all cases is 94 characters.
+- Two faults were planted together and both test classes run against them, then the files were restored from a copy
+  outside the repo and `diff` against the copy printed nothing: the fallback taken at 100 characters as well was
+  caught by a 100-character entry in the fallback test (since cut, below), and the prefix padded to the longest plus
+  1 by the add and change tests.
+- Line budget: `.\demo.cmd counts` gave 1878 counted lines before and 2115 after, so the module used 237 against its
+  allocation of 190, 47 over (an awk copy of the `LineCounter` rule: 94 main, 143 test). The first green version
+  used 250. To reach the smallest honest version, three checks beyond the spec section 11 minimums were taken out
+  again: the 100-character entry kept whole in the fallback test, two more forms of rule 7 (`unicast programmed as
+  trap`, `blackhole programmed as forward`), and a check that the no-range cases print the title and the
+  no-disagreement line. So these are not checked by any test now: the fallback boundary at exactly 100 characters,
+  the kernel words `unicast` and `blackhole` and the table actions `trap` and `forward` in rule 7's text, and the
+  no-disagreement line. The rest is the spec minimum: 10 grid and 5 plan tests, their imports, and the two table
+  helpers the why-rule tests need. Reported to the manager; 685 lines remain under the build limit of 2,800.
+- `.\mvnw.cmd -B "-Dtest=GridPrinterTest,PlanPrinterTest" test`: 15 tests, 0 failures. `.\mvnw.cmd -B verify`:
+  BUILD SUCCESS, 193 tests, 0 failures, 0 errors, 1 skipped. Free memory was read before every Maven, demo and java
+  run of this step; no reading was below the 300 MB floor of R3-D37, so no run waited. Every reading is in
+  `C:\scratch\route-reconcile-memory.log`.
