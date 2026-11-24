@@ -75,3 +75,56 @@ Non-obvious calls made while building this repo, with the date, written by the A
      unreachable for trap. This is unambiguous while `prohibit` is refused. Drill 3 maps prohibit to trap as
      well, so whoever writes it has to revisit this word.
   10. A peak equal to the capacity fits; only a peak greater than the capacity is refused.
+
+## Oracle step
+
+### O1. The oracle folder was prepared (2026-11-24)
+
+- Prepared by the manager after commit `706680e` (the model documents). This step ran no Java.
+- `C:\scratch\round3-oracle\route-reconcile\` did not exist beforehand (`ls` of `C:\scratch\round3-oracle`
+  reported no such folder), so nothing was renamed.
+- Commands, in Git Bash, from the repo root:
+
+  ```
+  mkdir -p /c/scratch/round3-oracle/route-reconcile
+  cp docs/MODEL.md docs/FORMAT.md docs/ASSUMPTIONS.md /c/scratch/round3-oracle/route-reconcile/
+  cp /c/scratch/round3-sources/systems-linux-networking/ip-route-8.txt \
+     /c/scratch/round3-sources/systems-linux-networking/rfc1812.txt \
+     /c/scratch/round3-sources/systems-linux-networking/rfc4632.txt \
+     /c/scratch/round3-sources/systems-linux-networking/rfc5737.txt /c/scratch/round3-oracle/route-reconcile/
+  ```
+
+  Then `BRIEF.md` was written into the folder with an editor. A SHA-256 comparison with `git show HEAD:docs/<file>`
+  confirmed that the three model documents in the folder are the committed ones.
+- Files given: `MODEL.md`, `FORMAT.md`, `ASSUMPTIONS.md` (from `docs/`); `ip-route-8.txt`, `rfc1812.txt`,
+  `rfc4632.txt`, `rfc5737.txt` (from `C:\scratch\round3-sources\systems-linux-networking\`, saved 2026-11-24);
+  `BRIEF.md`. No source code and no tests.
+- The brief holds the required case table of build spec section 8, the case budgets of 8.1, the print layout of
+  10.1 and 10.2 (for the two-uplinks block length check), the `expected.txt` format, the build spec's token lists
+  and the rule that none of the brief's wording or token lists goes into any returned file. The brief stays in the
+  scratch folder and is never copied into this repo.
+- Folder listing before the oracle step (`ls -l` and `sha256sum *` in the folder):
+
+  ```
+  -rw-r--r-- 1 Alex 197121   8051 Nov 24 18:20 ASSUMPTIONS.md
+  -rw-r--r-- 1 Alex 197121  16795 Nov 24 18:21 BRIEF.md
+  -rw-r--r-- 1 Alex 197121   8224 Nov 24 18:20 FORMAT.md
+  -rw-r--r-- 1 Alex 197121  17229 Nov 24 18:20 MODEL.md
+  -rw-r--r-- 1 Alex 197121  31066 Nov 24 18:20 ip-route-8.txt
+  -rw-r--r-- 1 Alex 197121 416231 Nov 24 18:20 rfc1812.txt
+  -rw-r--r-- 1 Alex 197121  67518 Nov 24 18:20 rfc4632.txt
+  -rw-r--r-- 1 Alex 197121   7479 Nov 24 18:20 rfc5737.txt
+
+  679e8013fa447f1ba354eccf527d433e2ce7dafa5d8f4f39563468a8056fe4b2 *ASSUMPTIONS.md
+  148217aba08c8f872e47f4902a9d502bbbc1826edadb2a831f6f20235fa433b3 *BRIEF.md
+  7bed886deba8fddc40fc6d69a83e85f80dae4179575e44d60e19e1c791cc224f *FORMAT.md
+  6d40342d324ee7b0fa7582c654dd78a127f75c732420797c1a1b4241a4d040e7 *MODEL.md
+  82e20d42eea2c68acbe1bf24bc17bca043863212570d3db9a43a1ed79feaa98f *ip-route-8.txt
+  8fbeb558376c5e133df472c6911f413d3b5e37a2436cfe62549693edd9851a91 *rfc1812.txt
+  b18d076d418e74d6dd7467300f634c1bd9fc4ecf60739462b7ebb6dcfbdbbdbf *rfc4632.txt
+  7f485a87ccdf896c603348242c4b7947e257b98338e90713162fc962e84ab5ca *rfc5737.txt
+  ```
+
+- The oracle writes `cases/<name>/kernel.txt`, `table.txt` and `expected.txt` for the 13 required cases (and at
+  most three more) and `cases/NOTES.md`, all inside that folder. The folder listing after the oracle step, the
+  copy-back command and the commit hash are recorded here at copy-back.
