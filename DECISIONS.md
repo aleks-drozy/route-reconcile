@@ -522,3 +522,70 @@ Non-obvious calls made while building this repo, with the date, written by the A
   `.\mvnw.cmd -B verify`: BUILD SUCCESS, 124 tests, 0 failures, 0 errors, 1 skipped. Free memory was read before
   every Maven, demo and java run of this step; no reading was below the 300 MB floor of R3-D37, so no run waited.
   Every reading is in `C:\scratch\route-reconcile-memory.log`.
+
+### M6. The planner, step check and apply (2026-11-24)
+
+- Built from spec sections 5.4, 6 (row `routes.plan`), 9 (criteria 6, 9 and 10) and 11 (rows Teeth, Convergence and
+  Contrast per rule), `docs/MODEL.md` section 7 and `docs/ASSUMPTIONS.md` entries 7 to 9. New in `routes.plan`:
+  `PlanResult` (with `Plan` and `Refused`), `StepViolation` and `Planner`. New tests: `PlannerTest`, `StepCheckTest`,
+  `ConvergenceTest` and `RuleContrastTest`. Changed: `CaseFactoryTest` (all five line kinds) and the test helper
+  `OracleCase` (`named` and `plan`).
+- `Planner.plan` first counts the distinct prefixes of both tables as the peak and returns `Refused` when it is
+  greater than the capacity; it is the only capacity comparison in the code. Otherwise each `PrefixDiff` becomes one
+  `Op` with the diff's two answers (`MISSING` to `ADD`, `DIFFERENT` to `CHANGE`, `EXTRA` to `DELETE`), and the two
+  groups are sorted with explicit comparators: length descending, then length ascending, each with ties by first
+  address in unsigned order (`docs/ASSUMPTIONS.md` entry 8). `Plan` holds an unmodifiable copy of its steps.
+  `routes.plan` now imports `routes.reconcile` (`Reconciler.prefixDiffs`, `Probes`), which imports `routes.model`,
+  which imports `routes.plan.Op`; the spec section 6 signatures make that cycle.
+- `Planner.check` looks up the probe set after every step, comparing with each probe's answer in the starting table
+  and in the desired table. Its probe set also takes the steps' own prefixes, so a step list holding a prefix from
+  neither table is still checked at every address. The real plan and the naive planners use input prefixes only, so
+  for them this adds nothing. `Planner.apply` is `ForwardingTable.with` per op, with no capacity check.
+- `StepCheckTest` plans each case on a copy of its table with the capacity at `Integer.MAX_VALUE`: capacity only
+  decides refusal, so the other 15 cases get their real plan, and `table-too-small` is checked too. The naive-planner
+  contrasts are the test engineer's. Until they exist, `StepCheckTest` cannot catch a step check that finds nothing,
+  so `PlannerTest` holds one hand-written deletes-first list on in-memory tables and checks every violation's step
+  and address.
+- `RuleContrastTest` writes each wrong rule in a few lines of test code: the first match in prefix order (which is
+  the shortest match) on `quiet-misroute`; the highest metric per prefix through `KernelRoutes.desired` on
+  `lowest-metric`; the next hops in written order, read from the two files, on both prefixes of `equal-cost-order`;
+  trap turned into drop on `blackhole-vs-unreachable` (only an unreachable route gives trap); no range on
+  `harmless-extra` while the real plan deletes the /25; and the capacity raised by one on `table-too-small`.
+- Oracle cases: `CaseFactoryTest` now checks every line of every `expected.txt`, both ways: 110 dynamic tests over
+  the 16 cases. Every `step`, `peak` and `refused` line matched on the first run; no mismatch to report, and no case
+  file was changed.
+- Three rounds of faults were planted in `Planner` and the five test classes run against each, then the file was
+  restored from a copy outside the repo and `diff` against the copy printed nothing. Refusing at a peak equal to the
+  capacity together with ties by descending first address: `CaseFactoryTest` (24 failures), `PlannerTest` (3) and
+  `RuleContrastTest` (1). Adds sorted shortest first: `StepCheckTest` on `nested-adds` (step 1, 10.8.0.0 and
+  10.8.255.255 sent to the /8's next hop), `CaseFactoryTest` (6) and `PlannerTest` (1). A step check that never
+  applied the steps: `PlannerTest` only, which is why its step-check test is kept.
+- Line budget: `.\demo.cmd counts` gave 1985 counted lines before and 2320 after, so the module used 335 against its
+  budget of 260, 75 over (an awk copy of the `LineCounter` rule: 92 main, 243 test). The first green version used
+  343; a shorter written-order reader in `RuleContrastTest` and one assertion `ForwardingTableTest` already covers
+  were removed. Most of the rest is the six contrasts and the imports of four new test classes. Reported to the
+  manager; the build limit of 2,800 is not reached.
+- `.\mvnw.cmd -B "-Dtest=PlannerTest,CaseFactoryTest,StepCheckTest,ConvergenceTest,RuleContrastTest" test`: 151
+  tests, 0 failures. `.\mvnw.cmd -B verify`: BUILD SUCCESS, 207 tests, 0 failures, 0 errors, 1 skipped. Free memory
+  was read before every Maven and demo run of this step; no reading was below the 300 MB floor of R3-D37, so no run
+  waited. Every reading is in `C:\scratch\route-reconcile-memory.log`.
+
+## Size checkpoint
+
+### C1. 2320 counted lines at core-green, over 1,950: no `probe`, and the cut order applies (2026-11-24)
+
+- Run in the module 6 step, on the files of its commit, after `.\mvnw.cmd -B verify` was green: the trie, both
+  readers, the reconciler and the planner are built and tested. `.\demo.cmd counts` printed "Java lines
+  (non-blank, non-comment, src/main, src/test and tools): 2320 in 51 files (cap 3000)", "Build limit: 2800 lines
+  (cap less drill headroom)", longest line 120 characters (limit 120) and largest class 110 lines (limit 200).
+- By spec section 17 and `docs/BUILD_PLAN.md`: over 1,800, so the `probe` command is not built; over 1,950, so the
+  cut order is applied now, in order:
+  1. `probe` (and criterion 28): not built. Module 8 builds `demo`, `reconcile`, `sample` and `counts` only.
+  2. Seeded pairs outside the two /20 universes in `ConvergenceTest`: not written. `ConvergenceTest` keeps the cases
+     and gets the universe pairs only (`ConvergenceTest.assertConverges` is there for them).
+  3. The per-prefix list in `reconcile`'s printed output: module 8 does not print it. The API and `CaseFactoryTest`
+     keep the prefix differences.
+  4. Unit tests beyond the minimums in spec section 11: this item reaches tests already committed by modules 2 to 6.
+     Which tests go is left to the manager; this step removed none.
+  5. `MainTest` cases beyond one per exit code: module 8 writes one test per exit code.
+- 480 lines remain under the build limit (2800 less 2320). Nothing on the never-cut list of spec section 17 is cut.

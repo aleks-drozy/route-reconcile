@@ -13,6 +13,8 @@ import routes.addr.Ipv4Prefix;
 import routes.model.Answer;
 import routes.model.ForwardingTable;
 import routes.model.KernelRoute;
+import routes.plan.PlanResult;
+import routes.plan.Planner;
 import routes.read.KernelRouteReader;
 import routes.read.TableReader;
 import routes.reconcile.KernelRoutes;
@@ -45,8 +47,17 @@ public record OracleCase(String name, List<KernelRoute> routes, ForwardingTable 
         return cases;
     }
 
+    /** The folder of that name under cases/. */
+    public static OracleCase named(String name) throws IOException {
+        return all().stream().filter(c -> c.name().equals(name)).findFirst().orElseThrow();
+    }
+
     public SortedMap<Ipv4Prefix, Answer> desired() {
         return KernelRoutes.desired(routes);
+    }
+
+    public PlanResult plan() {
+        return Planner.plan(desired(), table);
     }
 
     /** The texts of the expected lines of these kinds, in file order. */
