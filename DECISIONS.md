@@ -290,3 +290,47 @@ Non-obvious calls made while building this repo, with the date, written by the A
 - `.\mvnw.cmd -B verify`: BUILD SUCCESS, 18 tests, 0 failures, 0 errors, 0 skipped. Free memory was read before
   every Maven and demo run of this step and was never below 1,400 MB, against the 300 MB floor of R3-D37, so no
   run waited. Every reading is in `C:\scratch\route-reconcile-memory.log`.
+
+### M2. Addresses, prefixes and the trie (2026-11-24)
+
+- Built from spec sections 3.3, 5.1, 5.3 and 6 (rows `routes.addr` and `routes.trie`), `docs/MODEL.md` section 1
+  and `docs/FORMAT.md` section 1. New: `routes.addr.Ipv4Address`, `Ipv4Prefix` and `NextHop`,
+  `routes.trie.LpmTrie`, and `Ipv4AddressTest`, `Ipv4PrefixTest` and `LpmTrieTest`.
+- The `Ipv4Prefix` record constructor refuses a length outside 0 to 32 and any host bit set, so every
+  `Ipv4Prefix` in the program has its host bits clear. `parse` adds only the word `default` and the `/n` syntax.
+  Every failure is an `IllegalArgumentException`. The messages the readers will wrap: `not an IPv4 address
+  a.b.c.d: <text>`, `prefix needs a length from /0 to /32: <text>`, and, for example, `host bits set in
+  192.0.2.1/24; the nearest valid prefix is 192.0.2.0/24`.
+- The numbers inside an address and a prefix length are read by the package-private `Ipv4Address.number`: at most
+  three ASCII digits, no sign, no leading zero. It is not shared with the readers, which need their own rule for
+  `metric` (up to 4294967295) and `capacity`.
+- `NextHop` does not check the NAME token (1 to 15 characters); that check belongs to the readers (module 4).
+- `LpmTrie` keeps, at each node where a stored prefix ends, one entry made with `Map.entry`. So a null value is
+  refused at `put`, and `longestMatch` returns an entry the caller cannot change. `remove` clears the entry and
+  leaves the empty path of nodes in place for a later `put` to reuse; each stored prefix adds at most 32 nodes.
+  Every walk is a loop of at most 32 steps.
+- Tests: `Ipv4AddressTest` (both ends of the range, a leading zero and other malformed text refused, unsigned order
+  with 10.0.0.0 before 128.0.0.0, 198.51.100.0 and 203.0.113.0, next hops by address then device in ASCII order);
+  `Ipv4PrefixTest` (every length 0 to 32 for the prefixes holding 0.0.0.0, 10.1.2.3, 203.0.113.77, 255.255.255.254
+  and 255.255.255.255: the last address, both ends inside, both neighbours outside, the address after or none; the
+  host-bits message word for word; missing and bad lengths; `default`; the sort order); `LpmTrieTest` (nested
+  prefixes put out of order, /0, /32 at both ends of the space, both ends of a /24 and its neighbours, an empty
+  trie, remove then look up again, put again replacing a value, size).
+- Three faults were planted together and the three classes run against them, then the files were restored from a
+  copy and the restore checked with grep. A signed compare in `Ipv4Address` was caught by both sort tests, and a
+  trie walk stopping one level short by both match tests at the /32s. `afterLast` turning empty one address early
+  was not caught, because no tested prefix ended at 255.255.255.254, so 255.255.255.254 was added to the
+  every-length addresses: 255.255.255.254/32 is now checked to have 255.255.255.255 after it.
+- Oracle cases: a scratch program outside the repo (`C:\scratch\route-reconcile-m2\CaseTokens.java`, run against
+  `target/classes`) read the 16 folders under `cases/` with these classes. All 128 prefix tokens and 184 address
+  tokens parsed and printed back unchanged, every `range` line has FIRST at or before LAST, and in every case the
+  trie agreed with a linear scan on all 114 probe addresses of the kernel and table prefixes together. No case file
+  was changed. The committed trie-against-scan test is the test engineer's.
+- Line budget: `.\demo.cmd counts` gave 501 counted lines before and 786 after, so the module used 285 against its
+  budget of 230, 55 over (an awk copy of the `LineCounter` rule: 149 main, 136 test). This is the smallest version
+  kept; the overrun is reported to the manager, as `docs/BUILD_PLAN.md` asks. The build limit of 2,800 is not
+  reached; the checkpoint figure after module 6 moves up by the same 55 if the other modules keep their budgets.
+- `.\mvnw.cmd -B "-Dtest=Ipv4AddressTest,Ipv4PrefixTest,LpmTrieTest" test`: 10 tests, 0 failures.
+  `.\mvnw.cmd -B verify`: BUILD SUCCESS, 28 tests, 0 failures, 0 errors, 0 skipped. Free memory was read before
+  every Maven, demo and java run of this step; no reading was below the 300 MB floor of R3-D37, so no run waited.
+  Every reading is in `C:\scratch\route-reconcile-memory.log`.
