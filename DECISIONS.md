@@ -589,3 +589,77 @@ Non-obvious calls made while building this repo, with the date, written by the A
      Which tests go is left to the manager; this step removed none.
   5. `MainTest` cases beyond one per exit code: module 8 writes one test per exit code.
 - 480 lines remain under the build limit (2800 less 2320). Nothing on the never-cut list of spec section 17 is cut.
+
+### C2. The manager's checkpoint run gives 2320 again; cut item 4 removes the unit tests beyond the minimums (2026-11-24)
+
+- Run by the manager on commit `7ddac24`, before any change. Free memory was read before each of the five Maven and
+  demo runs of this step: 940, 871, 836, 876 and 950 MB, against the 300 MB floor of R3-D37, so no run waited. The
+  readings are in `C:\scratch\route-reconcile-memory.log`. `MAVEN_OPTS` was `-Xmx512m`, every Maven command line
+  carried `"-DargLine=-Xmx512m"`, and one run went at a time.
+- `.\mvnw.cmd -B verify`: BUILD SUCCESS, 207 tests, 0 failures, 0 errors, 1 skipped. `.\demo.cmd counts`: "Java
+  lines (non-blank, non-comment, src/main, src/test and tools): 2320 in 51 files (cap 3000)". This is the checkpoint
+  figure, the same as C1.
+- Spec section 17 and plan step 5: 2320 is over 1,800, so `probe` is not built; it is over 1,950, so the cut order is
+  applied now. Items 1, 2, 3 and 5 stand as C1 records them. For item 4, the lines the plan still had to spend (the
+  allocations in `docs/BUILD_PLAN.md` for modules 7 and 8, the test engineer, and the reviews and fixer) came to more
+  than the 480 left, so all of it is applied: every unit test beyond the spec section 11 minimums goes, unless an
+  acceptance criterion in spec section 9 needs it or it is on the never-cut list.
+- Removed whole, none of them named in spec section 11 (counted lines by an awk copy of the `LineCounter` rule, run
+  in this step), with what checks the same behaviour now:
+  1. `Ipv4AddressTest` (32): unsigned order goes to `UnsignedOrderTest` (criterion 11), malformed addresses to the
+     `bad/` folders.
+  2. `LpmTrieTest` (54): `TrieAgainstLinearScanTest` (criterion 7), with `/0`, `/32` and put-then-remove sequences
+     in its seeded tables.
+  3. `AnswerTest` (69): `describe()` through `CaseFactoryTest`; `show()` through the printer tests of module 7; sets
+     equal in any order through the `equal-cost-order` case in `CaseFactoryTest` and `RuleContrastTest`, and
+     through `UnsignedOrderTest`.
+  4. `ForwardingTableTest` (96): lookup through `CaseFactoryTest` and the exhaustive universes; `with` for each kind
+     of step through `ConvergenceTest`, which applies every plan that fits.
+  5. `KernelRoutesTest` (44): the lowest metric through `RuleContrastTest` and the `lowest-metric` case; the type
+     mapping through `CaseFactoryTest` (`blackhole-vs-unreachable`).
+  6. `PlannerTest` (71): the order and tie rule through the `step` lines of `CaseFactoryTest`; a peak one over the
+     capacity refused through `table-too-small` in `CaseFactoryTest`, and a peak equal to it planned through
+     `RuleContrastTest`; the step check finding a violation through the two naive-planner
+     contrasts in `StepCheckTest` (the test engineer's step, never cut).
+- Trimmed to what spec section 11 or a criterion names:
+  1. `ReconcilerTest` (96 to 48) keeps the two split tests (spec 11, Ranges, minimum 2). The prefix-differences test
+     went: the 28 `prefix` lines of the cases hold all three kinds (a grep of `cases/*/expected.txt` counted 12
+     MISSING, 7 EXTRA and 9 DIFFERENT). The why-rule test went to module 7, whose `GridPrinterTest` has one test per
+     why rule (spec 11, Printing) and builds each range through `Reconciler.ranges`, the plural form of rule 5
+     included. The probe-set test went to `UnsignedOrderTest` (criterion 11).
+  2. `Ipv4PrefixTest` (50 to 34) keeps every length 0 to 32, both ends and host bits set (spec 11). Missing and bad
+     lengths go to the `bad/` folders, and the sort order to `UnsignedOrderTest`.
+  3. `KernelRouteReaderTest` (102 to 92) loses the same-prefix, same-metric test, which becomes a `bad/` folder
+     (criterion 12 names it). It keeps the 1 MB and symbolic-link tests, because criterion 12 asks for every
+     whole-file refusal, and the malformed UTF-8, no-break space and lone CR test: no committed `bad/` folder can
+     hold those bytes (`AsciiSourceTest` reads every `.txt` file), and the readers' refusals are on the never-cut
+     list.
+  4. `TableReaderTest` (52 to 50) loses the entry past the capacity, which becomes a `bad/` folder. A table full to
+     its capacity is still read.
+- Not touched: `CaseFactoryTest`, `OracleCase`, `StepCheckTest`, `ConvergenceTest`, `RuleContrastTest`,
+  `ProhibitRouteTest` and the hygiene and inherited tests (`AsciiSourceTest`, `DeterminismRulesTest`,
+  `StructureTest`, `CountsTest`, `LineCounterTest`, `MainTest`, `RepoFiles`).
+- No longer checked by any test after this step, each held by the code alone: the refusal of an empty forward set
+  and the unmodifiable hop set (`Answer.Forward`); the two refusals of `Match`; `entries()` being unmodifiable, and
+  `with` leaving the old table as it was; the six wrong shapes of `Op`; the `IllegalArgumentException` of `KernelRoutes.desired` on a tie (the reader refuses a
+  tie first); `Planner.apply` past the capacity (R3-D32); and deletes shortest first across lengths, which no
+  committed case reaches (no case has two deletes of different lengths) and which rests on the exhaustive universes
+  of the test engineer's step. Until that step adds the two naive-planner contrasts, no test shows the step check
+  finding a violation; modules 7 and 8 do not touch `routes.plan`.
+- After the cut: `.\mvnw.cmd -B verify`: BUILD SUCCESS, 178 tests, 0 failures, 0 errors, 1 skipped, both before
+  and after the document changes below. `.\demo.cmd
+  counts`: "Java lines (non-blank, non-comment, src/main, src/test and tools): 1878 in 45 files (cap 3000)", longest
+  line 120 characters (limit 120), largest class 110 lines (limit 200). Item 4 freed 442 lines (2320 less 1878);
+  922 are left under the build limit.
+- New allocations, written into `docs/BUILD_PLAN.md`: module 7 190, module 8 290 net, the test engineer about 300,
+  the reviews and fixer about 80, leaving about 60. They are allocations, not measurements. The cut order is used
+  up, so a module that reaches its allocation stops at the smallest honest version and reports.
+- The overruns of modules 2 to 6 (M2 to M6) are accepted as committed; this checkpoint is the answer to them.
+- Open points from the module reports, settled here as model choices:
+  1. Which fault is reported when a file breaks more than one rule (M4): `docs/ASSUMPTIONS.md` entry 14 now gives
+     the order the readers already follow, from the whole-file checks through each line's character rules to its
+     words, then a repeated prefix or a same-prefix, same-metric pair, then the capacity. `docs/FORMAT.md` section 4
+     points to it.
+  2. Two whole-file refusals the readers make that `docs/FORMAT.md` section 4 did not list (M4): a path that does
+     not exist ("no such file") and a file that cannot be read. Both are now in its list, with line 0. No code
+     changed, and no oracle case holds a reader refusal, so no case is affected.

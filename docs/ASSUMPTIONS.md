@@ -118,6 +118,12 @@ line and names the earlier line. A table with more entries than its capacity is 
 past the capacity. A missing capacity line is reported on the first line that is not a comment or blank. A refusal
 about the whole file has line 0.
 
+When a file breaks more than one rule, only the first fault found is reported, in this order: the whole-file checks
+(a symbolic link; a path that does not exist or is not a regular file; over 1 MB; a file that cannot be read); then
+the character, length and spacing rules of each line, from the top; then a file with no line that is not a comment
+or blank; then the words of each line, from the top. On one line its own words come first, then a repeated prefix
+(the table) or a same-prefix, same-metric pair (the kernel), then the capacity (the table).
+
 ## 15. Sort order of next hops
 
 **Model choice, not stated in any cited source.** Next hops are sorted by gateway address, as unsigned values, and

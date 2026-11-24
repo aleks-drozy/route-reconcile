@@ -7,13 +7,14 @@ the model every module implements. Workers read the spec sections named in their
 
 ## Where the repo stands
 
-- Skeleton committed (`DECISIONS.md` B1). Its Java checks are deferred: no Java has run in this repo yet.
-- `docs/MODEL.md`, `docs/FORMAT.md` and `docs/ASSUMPTIONS.md` committed (B2), with the plan order and its tie rule
-  fixed in `docs/ASSUMPTIONS.md` entry 8.
-- The oracle folder is prepared (`DECISIONS.md` "Oracle step"). The oracle step itself is its own orchestrator
-  step; its case folders arrive in `cases/` with `cases/NOTES.md` at copy-back.
-- Counted lines now: 361, from an awk copy of the `LineCounter` rule run over `src/` and `tools/` in this step,
-  because no Java may run yet. The first Java step confirms the figure with `.\demo.cmd counts`.
+- Skeleton committed (`DECISIONS.md` B1) and its deferred checks passed (B4). Model documents committed (B2). The
+  oracle's 16 cases and `cases/NOTES.md` committed (O2).
+- Modules 1 to 6 built and committed (`DECISIONS.md` M1 to M6). The trie, both readers, the reconciler and the
+  planner are green.
+- Size checkpoint done (`DECISIONS.md` C1 and C2): `.\demo.cmd counts` gave 2320, over 1,950, so `probe` is not
+  built and the whole cut order is applied. Cut item 4 removed the unit tests beyond the spec section 11 minimums:
+  `.\demo.cmd counts` gives 1878 after it, 922 under the build limit.
+- Modules 7 and 8 remain, then the orchestrator's own steps (below).
 
 ## Before module 1: the deferred skeleton checks
 
@@ -66,15 +67,18 @@ Line budgets are allocations of counted lines (main plus test, the `LineCounter`
 | 4 | The two readers | 2, 3 | 300 | 12, 5, 1 |
 | 5 | Kernel selection and the reconciler | 3, 4, oracle cases committed | 260 | 6, 8, 1 |
 | 6 | The planner, step check and apply (size checkpoint after) | 5 | 260 | 6, 9, 10, 5, 8, 1 |
-| 7 | Grid and plan printers | 6 | 180 | 15, 2, 1 |
-| 8 | Command line, sample, counts and the drift tests | 7 | 300 net of the replaced `Main` and `MainTest` (335 with `probe`) | 2, 3, 4, 5, 14, 15, 16, 25, 28, 1 |
+| 7 | Grid and plan printers | 6 | 190 (revised at the checkpoint) | 15, 2, 1 |
+| 8 | Command line, sample, counts and the drift tests | 7 | 290 net of the replaced `Main` and `MainTest` (revised at the checkpoint; no `probe`) | 2, 3, 4, 5, 14, 15, 16, 25, 1 |
 
 Modules 1 to 4 can run while the oracle step runs (spec section 8: the prefix type, the trie and the readers may be
 built in parallel). Module 5 starts only after the oracle's cases are copied back and committed.
 
-Sum: 361 now, 1,721 at the checkpoint if every module keeps its budget, 2,201 after module 8 without `probe`. The
-test engineer's work (about 380 lines, an allocation) and the reviews and fixer (about 80) bring the plan to about
-2,660, under the build limit of 2,800.
+The first plan put the checkpoint at 1,721 if every module kept its budget. Modules 2 to 6 each went over theirs
+(`DECISIONS.md` M2 to M6) and the checkpoint measured 2320. After cut item 4 the count is 1878 (`DECISIONS.md` C2).
+Allocations from there: module 7 190, module 8 290, the test engineer about 300, the reviews and fixer about 80,
+leaving about 60 under the build limit of 2,800. These are allocations, not measurements. The cut order is used up,
+so there is nothing left to cut: a module that reaches its budget stops at the smallest honest version and reports,
+and never takes lines from the test engineer's allocation, which holds tests on the never-cut list.
 
 ### Module 1. Source guards (hygiene, part 1)
 
@@ -237,6 +241,10 @@ planner are green. The manager runs `.\demo.cmd counts` and writes the figure in
   `ConvergenceTest`; the per-prefix list in `reconcile`'s printed output; unit tests beyond the spec section 11
   minimums; `MainTest` cases beyond one per exit code.
 
+Result: 2320, so all five items are applied (`DECISIONS.md` C1 and C2). Items 1, 3 and 5 change module 8's brief
+below, item 2 changes the test engineer's work, and item 4 removed tests from modules 2 to 6 and holds modules 7 and
+8 to the spec section 11 minimums.
+
 ### Module 7. Grid and plan printers
 
 Spec sections 10.1 and 10.2, 11 row Printing; `docs/MODEL.md` sections 3 and 6.3 (the shown form, ranges written
@@ -249,23 +257,41 @@ as a prefix or `first-last`).
   needs <p> entries at its peak; the table holds <c>`, and the step lines (number right-aligned in 3, kind padded
   to 8, prefix padded to the longest plus 2, the shown answer for add and change). No line ends in a space.
 
-Tests: `GridPrinterTest` (one test per why rule 1 to 7, the fallback line, and the grid and plan of every committed
-case at or under 100 characters with no trailing space); `PlanPrinterTest` (add, change, delete, empty, refused).
+Tests, at the spec section 11 minimums and no more (cut item 4 holds new tests too): `GridPrinterTest` (one test
+per why rule 1 to 7, the fallback line, and the grid and plan of every committed case at or under 100 characters
+with no trailing space); `PlanPrinterTest` (add, change, delete, empty, refused). Since the checkpoint these carry
+two checks that left with the removed unit tests:
+
+- The seven why rules are tested only here. Build each rule's range through `Reconciler.ranges` on small in-memory
+  tables, the plural form of rule 5 included (no committed case reaches it), and check the two-line entry. The
+  tables of the removed why-rule test may be reused: `git show 7ddac24:src/test/java/routes/reconcile/ReconcilerTest.java`.
+  One `@TestFactory` with a dynamic test per rule is enough.
+- `Answer.show()` is tested only here. The change step of `PlanPrinterTest` uses a two-hop answer, so the joined
+  form `via A D, A D` is checked.
+
+Budget 190 counted lines (an allocation, revised at the checkpoint): about 90 main and 100 test.
 
 Done when `.\mvnw.cmd -B "-Dtest=GridPrinterTest,PlanPrinterTest" test` passes and `.\mvnw.cmd -B verify` is green.
 
 ### Module 8. Command line, sample, counts and the drift tests
 
 Spec sections 3.1 item 5 (`Main` and `MainTest` replaced), 6 rows `routes.Main` and `routes.report`, 9 criteria 2
-to 5, 14 to 16, 25 and 28, 10.2, 12 (the first-screen contract), 17 (`probe` only after a checkpoint at or under
-1,800).
+to 5, 14 to 16 and 25, 10.2, 12 (the first-screen contract), 17 (the cut order).
+
+Changed at the checkpoint (`DECISIONS.md` C1 and C2), because the count there was 2320:
+
+- Cut item 1: no `probe` command, and criterion 28 is dropped. The usage line does not name it.
+- Cut item 3: `reconcile` prints no per-prefix list. `Reconciler.prefixDiffs` and `CaseFactoryTest` keep the
+  prefix differences.
+- Cut item 5: `MainTest` holds one test per exit code and no more.
+- Cut item 4: no unit test beyond the ones named below.
 
 - `Main`: no arguments or `demo` runs `cases/two-uplinks` under the repo root read from the `routes.root` system
   property (default: the current folder) and prints the grid, the plan, the result sentence, one disclaimer line
-  and `more: reconcile cases/two-uplinks`. `reconcile <case-dir>` prints the title, grid, per-prefix list, plan and
-  result sentence. `sample` prints the README block and the result sentence. `counts` prints `Numbers.page()`.
-  `probe <case-dir> <address>` only if the checkpoint allowed it. Exit codes: 0 success, 1 plan refused, 2 usage or
-  input error (the refusal printed as `docs/FORMAT.md` section 4 says). Nothing is written outside `target/`.
+  and `more: reconcile cases/two-uplinks`. `reconcile <case-dir>` prints the title, grid, plan and result sentence.
+  `sample` prints the README block and the result sentence. `counts` prints `Numbers.page()`. Exit codes: 0
+  success, 1 plan refused, 2 usage or input error (the refusal printed as `docs/FORMAT.md` section 4 says, whole-file
+  refusals included). Nothing is written outside `target/`.
 - `SampleOutput.block()` and `SampleOutput.result()`; `Numbers.page()`, the counts block and a per-case summary,
   the text of `docs/NUMBERS.md`. `docs/NUMBERS.md` is pasted from `.\demo.cmd counts` with an editor as UTF-8,
   never with `>` in Windows PowerShell 5.1. From here on, every code change refreshes it.
@@ -274,8 +300,11 @@ to 5, 14 to 16, 25 and 28, 10.2, 12 (the first-screen contract), 17 (`probe` onl
   `.\demo.cmd sample`, the result sentence, the disclaimer and role line drafts given in spec 12, the run line, and
   a `## How it works` heading. The text below the first screen is the docs step, not this module.
 
-Tests: `MainTest` replaced, one test per command and exit code, about 90 lines at most (the input-error case uses a
-malformed case folder made under `target/`); `AsciiOutputTest` (every command's output is ASCII);
+Tests: `MainTest` replaced, one test per exit code: 0 (`demo` with no arguments: the title, a `plan:` line, the
+result sentence, the disclaimer and the `more:` hint), 1 (`reconcile cases/table-too-small`: the refused line with
+both numbers) and 2 (an input error from a malformed case folder made under `target/`, printed as `docs/FORMAT.md`
+section 4 says); `AsciiOutputTest` (every command's output is ASCII, so it runs `demo`, `reconcile`, `sample` and
+`counts` through `Main` and covers their dispatch);
 `FixturePathCaseTest` (every path the code opens by a fixed name exists on disk in the same letter case, every folder
 under `cases/` holds `kernel.txt`, `table.txt` and `expected.txt` and has a lower-case name, every folder under
 `src/test/resources/bad/` that exists holds `kernel.txt`, `table.txt` and `refusal.txt`); `ReadmeBlocksTest` (the
@@ -288,6 +317,8 @@ this shows", no run of 16 or more hex characters, no word "seed"; and no JUnit t
 The hygiene tests copied from fund-report-preflight at `1517c72` are adapted to this layout (`docs/NUMBERS.md`,
 `docs/evidence/timings.txt`).
 
+Budget 290 counted lines net of the replaced `Main` and `MainTest` (an allocation, revised at the checkpoint).
+
 Done when `.\mvnw.cmd -B "-Dtest=MainTest,AsciiOutputTest,FixturePathCaseTest,ReadmeBlocksTest,ReadmeFirstScreenTest" test`
 passes, `.\mvnw.cmd -B verify` is green with exactly 1 skipped test, `.\demo.cmd` exits 0 and `.\demo.cmd counts`
 prints the text of `docs/NUMBERS.md`.
@@ -299,7 +330,21 @@ Each of these is its own step in plan section (e), run by the orchestrator:
 - The oracle step (cases and `cases/NOTES.md`).
 - The test engineer: the exhaustive /20 universes, the seeded table pairs, the two naive planners and their
   `StepCheckTest` contrasts, the linear scan and `TrieAgainstLinearScanTest`, the `bad/` refusal folders and
-  `RefusalCaseTest`, `UnsignedOrderTest`, and the seeded pairs in `ConvergenceTest`.
+  `RefusalCaseTest`, `UnsignedOrderTest`, and the universe pairs in `ConvergenceTest`. About 300 counted lines (an
+  allocation). Changed at the checkpoint (`DECISIONS.md` C2):
+  - Cut item 2: `ConvergenceTest` gets the pairs of the two /20 universes only, no seeded pairs outside them.
+  - Cut item 4 removed unit tests whose checks now rest on this step. `UnsignedOrderTest` takes the unsigned order of
+    addresses, prefixes and next hops (an equal-cost set in reordered form), the probes at 127.255.255.255 and
+    128.0.0.0, and no address after the last. `TrieAgainstLinearScanTest`'s seeded tables include `/0` and `/32` and
+    put-then-remove sequences. The two `StepCheckTest` contrasts check the step and the address of a violation, as
+    the removed `PlannerTest` did (`git show 7ddac24:src/test/java/routes/plan/PlannerTest.java`); until they exist,
+    no test shows the step check finding a violation.
+  - No committed case has two deletes of different lengths, so deletes shortest first rests on the universes: the
+    seeded pairs sometimes hold nested prefixes on one side only, with different answers.
+  - The `bad/` folders take the line refusals that left the Java reader tests: the same-prefix, same-metric pair
+    (also with `default` against `0.0.0.0/0`), the entry past the capacity, missing and bad prefix lengths, and a
+    leading zero in an address. A folder that breaks more than one rule is reported in the order of
+    `docs/ASSUMPTIONS.md` entry 14.
 - The code, security, honesty and adversarial reviews, and the fixer.
 - The DevOps clean-clone pass and `docs/evidence/timings.txt`.
 - The README text below the first screen, the cheat sheet, acceptance and `docs/evidence/acceptance.txt`, the final

@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import routes.model.ForwardingTable;
 
-/** The table reader: every entry shape, the empty table, the entry past the capacity, and whole-file refusals. */
+/** The table reader: every entry shape, the empty table, a table full to its capacity, and whole-file refusals. */
 class TableReaderTest {
 
     /** The capacity, then each entry as "prefix answer" in prefix order. */
@@ -40,12 +40,10 @@ class TableReaderTest {
     }
 
     @Test
-    void entriesUpToTheCapacityAreReadAndTheFirstEntryPastItIsRefusedOnItsLine() throws IOException {
+    void entriesUpToTheCapacityAreRead() throws IOException {
         String full = "capacity 2\n10.0.0.0/8 drop\n# a comment\n10.1.0.0/16 trap\n";
         assertEquals(List.of("capacity 2", "10.0.0.0/8 drop", "10.1.0.0/16 trap"),
                 read(write("at-capacity", "table.txt", full)));
-        Path over = write("over-capacity", "table.txt", full + "\n10.2.0.0/16 trap\n10.3.0.0/16 trap\n");
-        assertEquals("table.txt 6: more entries than the capacity of 2", refusal(() -> TableReader.read(over)));
     }
 
     @Test

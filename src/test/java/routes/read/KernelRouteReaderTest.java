@@ -14,7 +14,7 @@ import org.junit.jupiter.api.function.Executable;
 import routes.addr.NextHop;
 import routes.model.KernelRoute;
 
-/** The kernel reader: every route shape, the same-prefix same-metric refusal, and refusals only a test can make. */
+/** The kernel reader: every route shape, the whole-file refusals, and line refusals no committed file can hold. */
 class KernelRouteReaderTest {
 
     /** Writes the file under target/reader-tests/folder, so it is made fresh by each run and never committed. */
@@ -65,17 +65,6 @@ class KernelRouteReaderTest {
                 "10 UNICAST 0.0.0.0/0 via 192.0.2.3 dev eth3 metric 1");
         assertEquals(expected, read(write("shapes-lf", "kernel.txt", text)));
         assertEquals(expected, read(write("shapes-crlf", "kernel.txt", text.replace("\n", "\r\n"))));
-    }
-
-    @Test
-    void aRouteWithThePrefixAndMetricOfAnEarlierOneIsRefusedOnItsLineNamingTheEarlierLine() throws IOException {
-        Path path = write("tie", "kernel.txt", "# story: a tie\n10.0.0.0/8 via 192.0.2.1 dev eth1 metric 5\n"
-                + "blackhole 10.0.0.0/8 metric 6\n\nunreachable 10.0.0.0/8 metric 5\n");
-        assertEquals("kernel.txt 5: same prefix and metric as line 2: 10.0.0.0/8 metric 5",
-                refusal(() -> KernelRouteReader.read(path)));
-        Path spellings = write("tie-default", "kernel.txt", "default via 192.0.2.1 dev eth1\nblackhole 0.0.0.0/0\n");
-        assertEquals("kernel.txt 2: same prefix and metric as line 1: 0.0.0.0/0 metric 0",
-                refusal(() -> KernelRouteReader.read(spellings)));
     }
 
     @Test

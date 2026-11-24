@@ -96,7 +96,9 @@ Refused:
 
 - A refusal names the file (`kernel.txt` or `table.txt`, its name inside the case folder) and the line number.
 - A refusal about the whole file has line 0: a file over 1 MB, a path that is not a regular file, a symbolic link,
-  or a file with no line that is not a comment or blank.
+  a file with no line that is not a comment or blank, a path that does not exist, or a file that cannot be read.
+- A file can break more than one rule. Only the first fault found is reported, in the order `ASSUMPTIONS.md` entry
+  14 gives.
 - The command line prints `<case folder as given, with forward slashes>/<file> line <n>: <message>`, or
   `<case folder>/<file>: <message>` when the line is 0, and exits with code 2.
 - `kernel.txt` is read before `table.txt`, and the first refusal ends the run.
