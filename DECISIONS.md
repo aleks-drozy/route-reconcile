@@ -231,3 +231,29 @@ Non-obvious calls made while building this repo, with the date, written by the A
   the first screen stays with the docs step.
 - The test engineer's work, the reviews, DevOps, the README text, the cheat sheet and acceptance are not modules;
   they are their own orchestrator steps.
+
+## Skeleton checks
+
+### B4. The deferred plan step 1 checks all pass; nothing needed fixing (2026-11-24)
+
+- Run by the DevOps step on commit `f9199e5`, the first Java in this repo. Each run was preceded by the memory
+  guard of build spec section 3.2 with the 300 MB floor the orchestrator set in R3-D37: free memory read 730, 763,
+  810, 768 and 775 MB before the five runs, so no run waited. The readings are logged in
+  `C:\scratch\route-reconcile-memory.log`, outside the repo. `MAVEN_OPTS` was `-Xmx512m` and every Maven command
+  line carried `"-DargLine=-Xmx512m"`. One run at a time.
+- `.\mvnw.cmd -B verify`: BUILD SUCCESS. 14 tests run, 0 failures, 0 errors, 0 skipped: `MainTest` 4, `CountsTest`
+  1, `LineCounterTest` 8, `StructureTest` 1.
+- `.\demo.cmd`, with no `target\demo-classes` before it: exit 0, printed "Route Reconcile skeleton: build and demo
+  wiring only.", and wrote the five classes under `target\demo-classes` in one compile, with the source copy in
+  `target\demo-sources`. A second `.\demo.cmd`: exit 0, the same line, and the `Main.class` time stamp unchanged,
+  so it did not recompile.
+- `.\demo.cmd counts`: exit 0, no recompile. First three lines: "Java lines (non-blank, non-comment, src/main,
+  src/test and tools): 361 in 8 files (cap 3000)", "Drill headroom: 200 lines held back for Alex's drills",
+  "Build limit: 2800 lines (cap less drill headroom)". Longest line 119 characters (limit 120), largest class 110
+  lines (limit 200). The 361 matches the awk figure in B3.
+- `.\mvnw.cmd -o -B validate`: BUILD SUCCESS, printing "Building Route Reconcile 1.0.0".
+- `git ls-files --eol demo.cmd`: `i/lf w/crlf attr/text eol=crlf`. `git ls-files -s mvnw demo.sh`: mode 100755
+  for both.
+- No check failed, so no source, script or test changed. `git status --porcelain` was empty after the runs
+  (`target/` is ignored). `demo.sh` is not among the step 1 checks and was not run here; the DevOps clean-clone
+  step runs it.
