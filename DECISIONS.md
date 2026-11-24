@@ -128,3 +128,24 @@ Non-obvious calls made while building this repo, with the date, written by the A
 - The oracle writes `cases/<name>/kernel.txt`, `table.txt` and `expected.txt` for the 13 required cases (and at
   most three more) and `cases/NOTES.md`, all inside that folder. The folder listing after the oracle step, the
   copy-back command and the commit hash are recorded here at copy-back.
+
+## Module plan
+
+### B3. Eight build modules, with the size checkpoint after the planner (2026-11-24)
+
+- `docs/BUILD_PLAN.md` breaks the rest of the build spec into eight modules in dependency order, each mapped to
+  the acceptance criteria it serves. The checkpoint `counts` runs after module 6, when the trie, both readers, the
+  reconciler and the planner are green.
+- The skeleton's counted lines were taken without Java, with an awk copy of the `LineCounter` rule over every
+  `.java` file under `src/` and `tools/` (trimmed line empty, starting with two slashes, or inside a block comment
+  opened at the start of a trimmed line: not counted). It gave 361. The same awk rule gave 3,247 for
+  fund-report-preflight at `1517c72`, the figure the build spec quotes for that repo, so it matches `LineCounter`.
+  The first Java step confirms 361 with `.\demo.cmd counts`.
+- Source guards (`AsciiSourceTest`, `DeterminismRulesTest`) come first, so every later module is held to the ASCII
+  and determinism rules from its first line. This raises the checkpoint figure by their size; the module budgets
+  still put the checkpoint under 1,800 if they hold.
+- `ReadmeBlocksTest` and `ReadmeFirstScreenTest` cannot pass without a README first screen, so module 8 writes the
+  parts of it that spec section 12 fixes and the `sample` output pasted from the command. The README text below
+  the first screen stays with the docs step.
+- The test engineer's work, the reviews, DevOps, the README text, the cheat sheet and acceptance are not modules;
+  they are their own orchestrator steps.
