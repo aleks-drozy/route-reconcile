@@ -1,0 +1,174 @@
+route-reconcile: clean-clone pass and demo timing (round 3 plan, section (e) step 9)
+
+Run on 2026-11-24 by an AI agent in the DevOps step, on this Windows 11 machine (TotalVisibleMemorySize 7711036 KB),
+JDK 26.0.1 (java -version: build 26.0.1+8-34). Times are UTC, which is the machine's local time (offset +00:00).
+Every figure below was printed by a command run in a fresh git clone in C:\scratch\route-reconcile-clone, or in
+C:\scratch\route-reconcile-hello for the baseline. The scratch folders were deleted afterwards.
+
+Two passes were run. Pass 1, on commit 8926132, found one check that failed on a clean clone (section 7). The fix is
+commit fd813fd, which changes only .gitattributes. Pass 2 ran every check again in a new clone of fd813fd and is the
+record: sections 1 to 6 are pass 2.
+
+Memory guard (build spec section 3.2, with the 300 MB floor of the orchestrator's decision R3-D37): free memory was
+read before every Maven, demo and java run with
+[math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024). No reading was under the floor, so
+no run waited. Each reading is given in MB beside its run below. MAVEN_OPTS was -Xmx512m, every Maven command line
+also carried "-DargLine=-Xmx512m", and one run went at a time.
+
+
+1. Git Bash, in the clone of fd813fd
+
+bash ./mvnw -B "-DargLine=-Xmx512m" verify   (free memory before: 1604 MB)
+  exit 0, BUILD SUCCESS
+  Tests run: 261, Failures: 0, Errors: 0, Skipped: 1 (the one skipped test is routes.read.ProhibitRouteTest)
+  Maven total time 10.908 s, wall time 15.1 s (date before and after), no download
+
+bash ./demo.sh is in section 5.
+
+
+2. Cold-cache build, PowerShell, in the clone
+
+C:\scratch\route-reconcile-cold-repo held 0 items before the run.
+.\mvnw.cmd -B "-Dmaven.repo.local=C:\scratch\route-reconcile-cold-repo" "-DargLine=-Xmx512m" verify
+  free memory before: 1588 MB
+  exit 0, BUILD SUCCESS
+  Tests run: 261, Failures: 0, Errors: 0, Skipped: 1
+  Maven total time 25.504 s, wall time 28.2 s (a .NET Stopwatch around the command)
+  193 "Downloaded from" lines, every one from central at https://repo.maven.apache.org; 523 files in the folder after
+
+
+3. Five green runs in a row, PowerShell, in the clone (warm cache)
+
+.\mvnw.cmd -B "-DargLine=-Xmx512m" verify, wall time from a .NET Stopwatch around the command:
+
+  run  free memory before  exit  wall    Maven total time
+  1    1589 MB             0     12.2 s  9.576 s
+  2    1536 MB             0     10.5 s  7.799 s
+  3    1532 MB             0     10.7 s  7.914 s
+  4    1538 MB             0     10.7 s  8.006 s
+  5    1545 MB             0     10.8 s  8.062 s
+
+Every run printed "Tests run: 261, Failures: 0, Errors: 0, Skipped: 1" and "BUILD SUCCESS".
+git status --porcelain after the five runs: no output.
+
+
+4. Demo timing protocol (R2-D28, with the round 3 additions of R3-D12)
+
+Run from 22:15:54 to 22:16:00 UTC, after the Maven runs above had finished. Get-Process java found no Java process
+when it started. Nothing on the machine was closed.
+
+Free physical memory before, (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory: 1566644 KB
+(TotalVisibleMemorySize 7711036 KB). After the seven runs: 1552568 KB.
+
+Baseline: a one-line Hello.java in C:\scratch\route-reconcile-hello\ (not in the repo),
+Measure-Command { java Hello.java }:
+  run 1  0.603 s  exit 0  (free memory before: 1522 MB)
+  run 2  0.601 s  exit 0  (1524 MB)
+  run 3  0.592 s  exit 0  (1520 MB)
+  median 0.601 s
+
+Demo: Measure-Command { .\demo.cmd } in the clone, with no target\demo-classes before the first run:
+  first run  2.636 s  exit 0  (1525 MB)  compiles the main sources once (44 class files), then runs the demo
+  run 1      0.377 s  exit 0  (1521 MB)
+  run 2      0.389 s  exit 0  (1516 MB)
+  run 3      0.385 s  exit 0  (1514 MB)
+  median of runs 1 to 3: 0.385 s
+
+Rule: the first run, which compiles, is recorded on its own and must be under 2 minutes. PASS when the median of the
+three runs after it is at most 30 s, or at most 10 times the baseline median. FAIL at 120 s or more.
+  first run 2.636 s is under 2 minutes
+  median 0.385 s is under 30 s (0.64 times the baseline median)
+
+Result: PASS.
+
+The demo median is below the baseline median: java Hello.java goes through the source launcher, which compiles the
+file in memory on each run, while every demo run after the first starts from the classes compiled once.
+
+
+5. Further demo checks, in the clone
+
+Main.class (target\demo-classes\routes\Main.class) LastWriteTimeUtc: 2026-11-24T22:15:58.3124839Z after the first
+run, and the same after run 3, so runs 1 to 3 did not compile again.
+
+.\demo.cmd with its output sent by cmd /c redirection to a scratch file (free memory before: 1464 MB): exit 0, 24
+lines, 1352 bytes. The first line is "two-uplinks: where the kernel and the switch table send traffic differently";
+one line starts "plan:"; line 21 is the result sentence "After 5 steps both tables send every address the same way,
+no address took a third path, and a second plan is empty."; line 23 is the disclaimer, which ends "not real ip route
+output.".
+
+bash ./demo.sh in Git Bash, output to a scratch file:
+  run 1  (1459 MB before)  exit 0, 2.8 s; it compiled, because demo.sh keeps its own marker
+                           (target/demo-classes/.compiled), which demo.cmd does not write
+  run 2  (1447 MB before)  exit 0, 0.6 s; the Main.class time stamp was unchanged, so no compile
+
+Both demo.sh outputs and the demo.cmd output compared with cmp: no difference once carriage returns were removed
+(tr -d '\r'), and no difference before that either, because none of the three files held a carriage return.
+
+
+6. Git checks, in the clone
+
+git status --porcelain after the timed demo runs, and again after the demo.sh runs: no output.
+
+git ls-files -s mvnw demo.sh
+  100755 794a69a487e3ffe36a35c1813722c64e1a23c1d7 0  demo.sh
+  100755 bd8896bf2217b46faa0291585e01ac1a3441a958 0  mvnw
+
+git ls-files --eol mvnw demo.sh cases
+  51 files, every one i/lf  w/lf  attr/text eol=lf
+
+git ls-files --eol demo.cmd mvnw.cmd
+  i/lf  w/crlf  attr/text eol=crlf  demo.cmd
+  i/lf  w/crlf  attr/text eol=crlf  mvnw.cmd
+
+git ls-files --eol over the whole tree: 283 files, none with i/crlf. 204 are i/lf w/lf (attr/text eol=lf), the two
+above are w/crlf by their eol=crlf rule, and 77 are i/lf w/crlf with attr/text=auto: README.md, DECISIONS.md, the
+files under docs, the Java sources, pom.xml and the other text files that no eol rule names. They are checked out
+with CR LF because Git for Windows on this machine sets core.autocrlf to true in its system config
+(C:/Program Files/Git/etc/gitconfig). The build, the tests and both demo scripts passed with them so.
+
+
+7. Pass 1, on commit 8926132, and the fix
+
+Run from 22:09 to 22:13 UTC in a fresh clone of 8926132 in the same folder, under the same guard.
+
+  bash ./mvnw -B "-DargLine=-Xmx512m" verify (1459 MB before): exit 0, Tests run: 261, Failures: 0, Errors: 0,
+    Skipped: 1, BUILD SUCCESS, Maven total time 11.765 s
+  cold-cache build, folder empty before (1646 MB): exit 0, the same test line, Maven total time 25.991 s, wall time
+    28.7 s, 193 "Downloaded from" lines, all from https://repo.maven.apache.org
+  five warm runs (1624, 1719, 1685, 1711 and 1631 MB before): exit 0 and the same test line each time, wall times
+    12.0, 10.1, 10.2, 10.6 and 10.4 s
+  demo timing from 22:11:39 UTC (free physical memory 1728452 KB before, 1680844 KB after): baseline 0.579, 0.556
+    and 0.561 s (1676, 1687 and 1685 MB before), median 0.561 s; demo first run 2.552 s (1636 MB), then 0.384, 0.375
+    and 0.377 s (1641, 1639 and 1642 MB), median 0.377 s; PASS; Main.class time stamp unchanged after the first run
+  .\demo.cmd (1630 MB) and bash ./demo.sh runs 1 and 2 (1641 and 1627 MB): exit 0, outputs byte-identical
+  git status --porcelain after the runs: no output
+  git ls-files -s mvnw demo.sh: 100755 for both
+  git ls-files --eol mvnw demo.sh cases: 50 of 51 files i/lf w/lf; cases/NOTES.md was i/lf w/crlf attr/text=auto
+
+The failure: acceptance criterion 18 needs i/lf and w/lf for every file under cases. Markdown files fall under
+"* text=auto", and with core.autocrlf set to true a fresh clone writes them with CR LF. The working copy where the
+repo was built still had NOTES.md with LF endings, because it was copied in and never checked out there.
+
+The fix, commit fd813fd: "cases/** text eol=lf" appended to .gitattributes, the earlier lines unchanged. Before the
+commit, .\mvnw.cmd -B "-DargLine=-Xmx512m" verify in the working copy (1554 MB before): exit 0, Tests run: 261,
+Failures: 0, Errors: 0, Skipped: 1, BUILD SUCCESS. No source, test, script or case file changed, and no code was
+changed for a timing figure.
+
+
+8. Workflow file
+
+.github/workflows/ci.yml, blob de29aa3c5ffe961a05a104eeb8547860ecf41dd3, last changed in commit 393e11c (the skeleton
+step). diff against fund-report-preflight's file at commit 1517c72 (read with git show): the only difference is the
+upload path, cut from "target/surefire-reports" and "report/" to "target/surefire-reports", as build spec section
+3.1 item 7 says.
+
+Checked against build spec section 3.1 item 7: Temurin 25 through actions/setup-java@v5; a matrix of two runners, a
+Linux one and windows-latest, with fail-fast off; actions/checkout@v6; ./mvnw -B verify and then ./demo.sh, both in
+bash; actions/upload-artifact@v6 of target/surefire-reports, run even when a step fails (if: always()); permissions
+contents: read. It matches.
+
+The workflow has not been run. This pass ran on one Windows 11 machine only, with JDK 26.0.1, in Git Bash and
+PowerShell. It does not cover the workflow's Linux leg or its JDK 25, and it is not a run of the workflow's Windows
+leg either. Two points recorded in DECISIONS.md stay open for the orchestrator: S2 item 7 (pin each action to a full
+commit hash and set persist-credentials: false on the checkout step) and honesty finding 4 under F1 (the Linux
+runner label).

@@ -1185,3 +1185,34 @@ Adversarial review, 2 findings:
 2. Minor. The universes never see some shapes of table. The second option: one line added at the end of T1 saying
    what the brute force covers. Drawing covering prefixes of length 1 to 19 in `TablePairs` would change the seeded
    draws of both universes and needs lines the build limit does not have.
+
+## DevOps clean-clone pass
+
+### D1. Clean-clone pass: every check passes after one fix to .gitattributes (2026-11-24)
+
+- Plan step 9, run by the DevOps step, an AI agent that wrote no module of this repo, in fresh clones under
+  `C:\scratch`: first of `8926132`, then of the fix `fd813fd`. The commands, every figure and every free-memory
+  reading are in `docs/evidence/timings.txt`, written with an editor as UTF-8. No reading was under the 300 MB floor
+  of R3-D37 (the lowest was 1447 MB), so no run waited. `MAVEN_OPTS` was `-Xmx512m`, every Maven command line
+  carried `"-DargLine=-Xmx512m"`, and one run went at a time. The scratch clones and folders were deleted afterwards.
+- One check failed on a clean clone of `8926132`: `git ls-files --eol mvnw demo.sh cases` (criterion 18) showed
+  `cases/NOTES.md` as `i/lf w/crlf attr/text=auto`. Git for Windows on this machine sets `core.autocrlf` to true in
+  its system config, and Markdown files fall under `* text=auto`. The working copy never showed it, because
+  `NOTES.md` was copied in with LF endings and never checked out there. Fixed in `fd813fd`: `cases/** text eol=lf`
+  appended to `.gitattributes`, the earlier lines unchanged. No source, test, script or case file changed, and no
+  code was changed for a timing figure.
+- Pass 2, in a new clone of `fd813fd`: `bash ./mvnw -B verify` green; the cold-cache build green with its folder
+  empty before it (193 downloads, all from Maven Central); five green `.\mvnw.cmd -B verify` runs in a row, each with
+  261 tests, 0 failures, 0 errors and 1 skipped; the demo timing PASS (the first, compiling run 2.636 s; the median
+  of the three runs after it 0.385 s, against a `java Hello.java` baseline median of 0.601 s); `Main.class` not
+  compiled again; `git status --porcelain` empty after the runs; the outputs of `bash ./demo.sh` and `.\demo.cmd`
+  byte-identical, with or without carriage returns removed; `mvnw` and `demo.sh` at mode 100755; every file under
+  `cases`, `mvnw` and `demo.sh` at `i/lf w/lf`; `demo.cmd` and `mvnw.cmd` at `w/crlf`.
+- 77 other text files under `* text=auto` (the Markdown files, the Java sources, `pom.xml` and others) are checked
+  out with CR LF on this machine. No criterion names them, and the build, the tests and both demo scripts pass with
+  them, so they are left as they are.
+- The workflow file matches spec 3.1 item 7 and has not been run (`docs/evidence/timings.txt` section 8). S2 item 7
+  and honesty finding 4 under F1 stay open for the orchestrator.
+- For the docs step: `docs/evidence/timings.txt` now exists. M8's note stands: adding its path to
+  `FixturePathCaseTest` and a timing check to `ReadmeBlocksTest` needs Java lines, and this step changed no Java
+  file (2800 of 2800 at F1).
