@@ -387,3 +387,84 @@ Non-obvious calls made while building this repo, with the date, written by the A
   SUCCESS, 39 tests, 0 failures, 0 errors, 0 skipped. Free memory was read before every Maven, demo and java run of
   this step; no reading was below the 300 MB floor of R3-D37, so no run waited. Every reading is in
   `C:\scratch\route-reconcile-memory.log`.
+
+### M4. The two readers (2026-11-24)
+
+- Built from spec sections 5.2, 6 (row `routes.read`), 11 (row Readers) and 18 item 4, and `docs/FORMAT.md` sections
+  1 to 4. New in `routes.read`: `InputException`, `KernelRouteReader` and `TableReader` (public), and the
+  package-private `LineSource` and `InputLine`; `KernelRouteReaderTest`, `TableReaderTest` and `ProhibitRouteTest`.
+- `LineSource` is the one line source both readers use. In order: the path must be a regular file, checked with
+  `LinkOption.NOFOLLOW_LINKS` (a symbolic link, a folder and a missing path are each refused with line 0); its size
+  must be at most 1,048,576 bytes before any byte is read; the file is then opened with `NOFOLLOW_LINKS` as well and
+  read with `readNBytes` up to one byte past the limit, so a file that grew after the size check is refused too.
+  Each line is decoded as strict UTF-8 (malformed input reported, on its line), refused over 400 characters, and
+  refused for any character outside 32 to 126. A CR is dropped only directly before an LF; any other CR is refused
+  as a control character. Comment and blank lines are skipped, a leading, trailing or double space is refused, and
+  a file with no content line is refused with line 0. Only the last part of the path is checked for a link; folders
+  above it are not.
+- `InputLine` reads one content line word by word. Every refusal names the file (`path.getFileName()`, so
+  `kernel.txt` or `table.txt` in a case folder) and the line number. Parse failures from `Ipv4Prefix` and
+  `Ipv4Address` keep their messages, so the host-bits message names the nearest valid prefix. The NAME rule (1 to
+  15 letters, digits, `.`, `-`, `_`) is checked here, as M2 left it to the readers.
+- `KernelRouteReader`: a first word of lower-case letters only, other than `default`, is read as a type word, so
+  `unicast` is refused as an unexpected word (B2 item 3). The same-prefix, same-metric check keeps, per prefix, a
+  map from metric to line, and refuses on the later line naming the earlier one. `default` and `0.0.0.0/0` are the
+  same prefix there and in the table reader's duplicate check.
+- `TableReader`: on each entry line the line's own checks come first (prefix, action, next hops, words left over),
+  then the duplicate prefix, then the capacity. So an entry line past the capacity that is also malformed is
+  refused for being malformed; the line number is the same either way. `docs/FORMAT.md` does not say which message
+  comes first; the manager may want an entry in `docs/ASSUMPTIONS.md` before the test engineer writes `bad/`
+  folders that meet both.
+- Two whole-file refusals are not in the list in `docs/FORMAT.md` section 4, and both have line 0: a missing path
+  ("no such file", which `Main` will meet for `cases/no-such-case`) and an I/O failure while reading ("the file
+  cannot be read", with no path or exception text in the message).
+- Refusal messages, from a scratch program outside the repo (`C:\scratch\route-reconcile-m4\Refusals.java`), for
+  the test engineer's `refusal.txt` lines: `host bits set in 10.0.0.1/24; the nearest valid prefix is 10.0.0.0/24`;
+  `prefix needs a length from /0 to /32: ...`; `not an IPv4 address a.b.c.d: 2001:db8::`; `route type local is not
+  read` (also `broadcast`, `multicast`, `throw`, `nat` and `prohibit`); `unexpected word unicast` (and `proto`,
+  `weight`, a second `metric`, `via` after `blackhole`); `a connected route, with dev and no via, is not read`;
+  `expected via but found the end of the line` (a unicast route with no next hop); `a multipath route needs two or
+  more nexthop clauses`; `duplicate next hop via 192.0.2.1 dev eth1`; `metric must be a number from 0 to
+  4294967295: ...`; `a device name is 1 to 15 letters, ...`; `words must be separated by single spaces, ...`;
+  `character code 9 at column 11 is not printable ASCII` (a tab); `line longer than 400 characters`; `same prefix
+  and metric as line <n>: ...`. For the table: `the first line that is not a comment or blank must be capacity N,
+  not ...`; `capacity must be a number from 1 to 100000: ...`; `a second capacity line`; `duplicate prefix
+  0.0.0.0/0`; `forward needs at least one next hop`; `unknown action reject`; `missing action`; `more entries than
+  the capacity of <c>`.
+- `ProhibitRouteTest` carries the spec section 11 `@Disabled` text. With the annotation and its indent the line
+  would pass the 120-character limit, so the string is split into two literals joined with `+`, as
+  fund-report-preflight's drill slot is; its value is the spec text word for word. The body compiles against
+  today's code: it reads `prohibit 10.7.0.0/16` and asserts one route whose type name is `PROHIBIT`. It is the one
+  skipped test.
+- Tests: `KernelRouteReaderTest` (blackhole, unreachable, one-hop unicast with a 15-character device name, a
+  two-hop `nexthop` set given out of order, two hops with one address on two devices, `default`, with and without
+  `metric` and metric 4294967295, the same prefix at two metrics, comment and blank lines, a 400-character comment,
+  a last line with no line ending, each with LF and with CR LF; the tie refused on line 5 naming line 2, and
+  `default` against `0.0.0.0/0`; a file of exactly 1,048,576 bytes read with its route on line 524,278, and one
+  byte more refused with line 0; a symbolic link refused with line 0 while the file it points to is read; malformed
+  UTF-8, a no-break space and a CR at the end of the last line, each refused on its line). `TableReaderTest`
+  (forward with one and with two hops, drop, trap, `default`, comment and blank lines, with LF and CR LF; capacity
+  100000 with no entries is an empty table; two entries at capacity 2 read and the next entry refused on line 6; a
+  file of comments and blanks only, an empty file, a folder and a missing path, each refused with line 0). Every
+  file is written under `target/reader-tests/` and never committed. The symbolic-link test falls back to the folder
+  check where no link can be made and never skips; on this machine the link was made (`ls -la` showed `kernel.txt
+  -> real.txt`; developer mode is on), so the link branch ran.
+- Six faults were planted together and the reader tests run against them, then the files were restored from a copy
+  and `diff -r` against the copy printed nothing: no link check and links followed (caught by the link test:
+  opening with `NOFOLLOW_LINKS` still refused the link, but with the wrong message), `>=` in the size check (the
+  1 MB test), no tie check (the tie test), the capacity compared with `>` (the capacity test, which then refused
+  line 7), and no CR dropped before LF (both shape tests).
+- Oracle cases: a scratch program outside the repo (`C:\scratch\route-reconcile-m4\CaseReads.java`, run against
+  `target/classes`) read all 16 folders under `cases/` with the two readers: 40 routes and 34 entries, no refusal.
+  With a scratch copy of the lowest-metric rule, it checked each `range` line's answers at FIRST and LAST, each
+  `prefix` line's kind, each `step` line's prefix and answer, and each `peak` or `refused` line's peak (distinct
+  prefixes on both sides), capacity (as read) and refusal: 198 checks, no difference. No case file was changed.
+- Line budget: `.\demo.cmd counts` gave 1093 counted lines before and 1590 after, so the module used 497 against its
+  budget of 300, 197 over (an awk copy of the `LineCounter` rule: 324 main, 173 test). The main code alone passes
+  the budget: the two readers need the shared line rules, a word reader with a refusal for each malformed word, and
+  the two formats. The clearer messages for connected routes and left-out route types (5 lines) were kept, because
+  the `bad/` folders check message text. Reported to the manager; the build limit of 2,800 is not reached.
+- `.\mvnw.cmd -B "-Dtest=*ReaderTest,ProhibitRouteTest" test`: 10 tests, 0 failures, 1 skipped
+  (`ProhibitRouteTest`). `.\mvnw.cmd -B verify`: BUILD SUCCESS, 49 tests, 0 failures, 0 errors, 1 skipped. Free
+  memory was read before every Maven, demo and java run of this step; no reading was below the 300 MB floor of
+  R3-D37, so no run waited. Every reading is in `C:\scratch\route-reconcile-memory.log`.
