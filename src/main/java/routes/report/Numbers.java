@@ -21,11 +21,11 @@ public final class Numbers {
     public static String page() {
         StringBuilder out = new StringBuilder("# Numbers\n\nPrinted by the `counts` command of `demo.cmd` and");
         out.append(" `demo.sh`. ReadmeBlocksTest fails the build when this file differs.\n\n```text\n");
-        out.append(Counts.block(SampleOutput.ROOT)).append("```\n\nEvery case under `cases/`, as `reconcile` runs it:");
-        out.append("\n\n| case | disagreement ranges | prefix differences | plan steps | step violations | peak");
-        out.append(" | capacity |\n|---|---|---|---|---|---|---|\n");
+        out.append(Counts.block(SampleOutput.REPO_ROOT)).append("```\n\nEvery case under `cases/`, as `reconcile`");
+        out.append(" runs it:\n\n| case | disagreement ranges | prefix differences | plan steps | step violations");
+        out.append(" | peak | capacity |\n|---|---|---|---|---|---|---|\n");
         // the folders in name order; a symbolic link is not followed
-        try (Stream<Path> list = Files.list(SampleOutput.ROOT.resolve("cases"))) {
+        try (Stream<Path> list = Files.list(SampleOutput.REPO_ROOT.resolve("cases"))) {
             for (Path folder : list.filter(p -> Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)).sorted().toList()) {
                 CaseRun run = CaseRun.of(folder, "cases/" + folder.getFileName());
                 String plan = switch (run.plan()) {

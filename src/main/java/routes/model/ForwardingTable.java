@@ -1,13 +1,14 @@
 package routes.model;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import routes.addr.Ipv4Address;
 import routes.addr.Ipv4Prefix;
 import routes.plan.Op;
-import routes.plan.OpKind;
+import routes.plan.Planner;
 import routes.trie.LpmTrie;
 
 /**
@@ -54,15 +55,10 @@ public final class ForwardingTable {
 
     /**
      * A new table with the same capacity and the operation applied: ADD and CHANGE put the prefix with the op's
-     * answer, DELETE removes the prefix. This table stays as it was.
+     * answer, DELETE removes the prefix. This table stays as it was. Planner.apply makes that change, for one op or
+     * for a whole plan; nothing in src calls this method, which spec section 6 names.
      */
     public ForwardingTable with(Op op) {
-        TreeMap<Ipv4Prefix, Answer> next = new TreeMap<>(entries);
-        if (op.kind() == OpKind.DELETE) {
-            next.remove(op.prefix());
-        } else {
-            next.put(op.prefix(), op.answer());
-        }
-        return new ForwardingTable(capacity, next);
+        return Planner.apply(this, List.of(op));
     }
 }

@@ -17,7 +17,14 @@ invented. `MODEL.md` says what the contents mean.
 - Line numbers count every line of the file from 1, comments and blank lines included.
 - The readers refuse a file larger than 1 MB (1,048,576 bytes) and a line longer than 400 characters, not counting
   the line ending.
-- The readers read only a regular file that is not a symbolic link. Links are not followed.
+- `kernel.txt` and `table.txt` must each be a regular file and not a symbolic link. The readers check the file
+  itself with `LinkOption.NOFOLLOW_LINKS` and refuse a link there. Links and junctions in the folder path above the
+  file are followed, so a case folder that is itself a link or a junction is read.
+- These checks are made before the file is opened. A file replaced by a named pipe between the checks and the open
+  (possible on Linux or macOS, by someone who can write into the case folder during the run) makes the read wait.
+- A file that starts with a UTF-8 byte-order mark is refused: the mark is character code 65279 at column 1 of line
+  1, which is not printable ASCII. Save the file without one. Windows PowerShell 5.1 writes the mark when
+  `Set-Content` or `Out-File` is given `-Encoding utf8`.
 
 ### Tokens
 
@@ -106,7 +113,9 @@ Refused:
 ## 5. Case folders
 
 A committed case is a folder `cases/<name>/` holding `kernel.txt`, `table.txt` and `expected.txt`. Case names use
-lower-case letters, digits and hyphens. `cases/NOTES.md` holds the working for every expected line.
+lower-case letters, digits and hyphens. `cases/NOTES.md` holds the working for every expected line. An AI agent,
+given only the model documents, the saved sources and a brief, and no code, wrote `cases/` and `cases/NOTES.md` in a
+folder of its own (`DECISIONS.md` O1 and O2).
 
 ## 6. Expected results, `expected.txt`
 

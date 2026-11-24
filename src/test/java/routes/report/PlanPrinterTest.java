@@ -18,7 +18,10 @@ class PlanPrinterTest {
 
     private static final Answer NONE = new Answer.NoRoute();
 
-    /** The lines of a plan, peak 7 of 8: an add, a change to two next hops, and a delete of the longest prefix. */
+    /**
+     * The lines of a plan, peak 7 of 8: an add, a change to two next hops, and a delete whose prefix text is the
+     * longest in the plan (15 characters), so it sets the padding.
+     */
     private static List<String> printed() {
         Answer twoHops = new Answer.Forward(new TreeSet<>(List.of(new NextHop(Ipv4Address.parse("192.0.2.4"), "eth4"),
                 new NextHop(Ipv4Address.parse("192.0.2.3"), "eth3"))));

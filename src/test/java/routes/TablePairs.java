@@ -14,9 +14,10 @@ import routes.model.Answer;
 import routes.model.ForwardingTable;
 
 /**
- * A seeded generator of kernel and table pairs inside one /20 universe (spec criterion 8). Each side takes 1 to 12
- * prefixes of length /20 to /32 from one pool of 16, so the sides share prefixes and nest, and sometimes a default
- * route. Each prefix gets one of five answers; a prefix on both sides keeps the kernel's answer half the time.
+ * A seeded generator of kernel and table pairs inside one universe prefix (spec criterion 8; the tests use two /20s).
+ * Each side takes 1 to 12 prefixes from one pool of 16 inside the universe, of its length to /32, so the sides share
+ * prefixes and nest, and sometimes a default route. Each prefix gets one of five answers; a prefix on both sides
+ * keeps the kernel's answer half the time.
  */
 record TablePairs(SortedMap<Ipv4Prefix, Answer> desired, ForwardingTable table) {
 
@@ -26,13 +27,17 @@ record TablePairs(SortedMap<Ipv4Prefix, Answer> desired, ForwardingTable table) 
             new Answer.Forward(new TreeSet<>(List.of(ONE))), new Answer.Forward(new TreeSet<>(List.of(TWO))),
             new Answer.Forward(new TreeSet<>(List.of(ONE, TWO))));
 
-    /** The next pair drawn from the random source. The table's capacity, 100, always fits the plan's peak. */
+    /**
+     * The next pair drawn from the random source. The table's capacity, 100, always fits the plan's peak. The size of
+     * the universe must fit an int, so toIntExact refuses a /0 or a /1; for a /20 the draws are 20 + nextInt(13) and
+     * nextInt(4096).
+     */
     static TablePairs next(Ipv4Prefix universe, Random random) {
         List<Ipv4Prefix> pool = new ArrayList<>();
         for (int i = 0; i < 16; i++) {
-            int length = 20 + random.nextInt(13);
-            long address = universe.first().value() + random.nextInt(4096);
-            pool.add(new Ipv4Prefix(new Ipv4Address(address & -(1L << (32 - length))), length));
+            int length = universe.length() + random.nextInt(33 - universe.length());
+            long address = universe.first().value() + random.nextInt(Math.toIntExact(1L << (32 - universe.length())));
+            pool.add(new Ipv4Prefix(new Ipv4Address(address & ~((1L << (32 - length)) - 1)), length));
         }
         SortedMap<Ipv4Prefix, Answer> kernel = side(pool, random);
         SortedMap<Ipv4Prefix, Answer> table = side(pool, random);

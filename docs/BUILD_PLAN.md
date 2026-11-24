@@ -7,14 +7,19 @@ the model every module implements. Workers read the spec sections named in their
 
 ## Where the repo stands
 
+Updated at the fixer step (`DECISIONS.md` F1). Figures from `.\demo.cmd counts` at that step's commit.
+
 - Skeleton committed (`DECISIONS.md` B1) and its deferred checks passed (B4). Model documents committed (B2). The
   oracle's 16 cases and `cases/NOTES.md` committed (O2).
-- Modules 1 to 6 built and committed (`DECISIONS.md` M1 to M6). The trie, both readers, the reconciler and the
-  planner are green.
+- Modules 1 to 8 built and committed (`DECISIONS.md` M1 to M8).
 - Size checkpoint done (`DECISIONS.md` C1 and C2): `.\demo.cmd counts` gave 2320, over 1,950, so `probe` is not
   built and the whole cut order is applied. Cut item 4 removed the unit tests beyond the spec section 11 minimums:
-  `.\demo.cmd counts` gives 1878 after it, 922 under the build limit.
-- Modules 7 and 8 remain, then the orchestrator's own steps (below).
+  `.\demo.cmd counts` gave 1878 after it (commit `63fc8c8`), 922 under the build limit.
+- The test engineer (T1), the security review (S1), the code, honesty and adversarial reviews and the fixer (F1)
+  are done. `.\demo.cmd counts` gives 2800 counted lines in 64 files: the build limit exactly, so no Java line is
+  left for a later step.
+- Left: the DevOps clean-clone pass, the README text below the first screen, the cheat sheet, acceptance, the
+  final council review and the study notes (below).
 
 ## Before module 1: the deferred skeleton checks
 

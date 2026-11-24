@@ -902,6 +902,10 @@ Non-obvious calls made while building this repo, with the date, written by the A
   one at a time. The final verify ran after this entry was written. Free memory was read before every Maven and demo
   run of this step: 819, 984, 1052, 1335, 1538, 1586, 1619 and 1676 MB, against the 300 MB floor of R3-D37, so no run waited. Every reading is in
   `C:\scratch\route-reconcile-memory.log`.
+- Added at the fixer step (F1, adversarial finding 2): the brute force of `ExhaustiveUniverseTest` covers `/0` and
+  prefixes of `/20` to `/32` inside two /20s in the middle of the address space. It never sees a prefix of length 1
+  to 19, nested covering prefixes over a universe, or a range outside a universe other than the default route's;
+  the space's two ends rest on `UnsignedOrderTest` and `Ipv4PrefixTest` with fixed inputs.
 
 ## Security review
 
@@ -1003,3 +1007,181 @@ Checked, no finding:
   pass `Locale.ROOT`. Finding 4 is about the test that guards this, not the code.
 - Output. A refusal message repeats input words only after the line has passed the printable-ASCII check, and
   `CaseRun.printable` turns anything outside printable ASCII in a folder name or path message into `?`.
+
+### S2. What the fixer step did with each security finding (2026-11-24)
+
+Done by the fixer step (F1, under "Review findings" below). S1 above is left as the review wrote it.
+
+1. Major, the work done per input. Fixed. `Planner.check` builds one `LpmTrie` of the starting table and puts or
+   removes one prefix per step, instead of copying the table at every step. It looks up each probe's old and new
+   answers once, before the first step. After a step it looks up again only the probes inside that step's prefix
+   (`subMap(first, true, last, true)` of its probe map), since no other address can change its match, and it keeps
+   the probes now on a third path in a sorted map and reports all of them after every step, as before. The steps'
+   own prefixes stay in the probe set. `Planner.apply` copies the entries once and applies every op to that copy,
+   and `ForwardingTable.with` is now `Planner.apply` for one op. The output is unchanged: every `StepCheckTest` and
+   `CaseFactoryTest` line passes, and the naive-order comparison of `ExhaustiveUniverseTest` prints the figures T1
+   recorded (83, 81 and 48; 74, 68 and 56). Regression test: `StepCheckTest` checks, then applies, a plan of
+   32,000 `/32` adds to an empty table, each inside the 30-second margin of ground rule 31; F1 lists the planted
+   runs that show it fails on the old code. Measured after the fix with `java -Xmx512m -cp target\demo-classes
+   routes.Main reconcile <folder>` under `Measure-Command`, one run each: this review's shape at the 1,048,576-byte
+   limit (42,111 `blackhole` /32 routes, which matches the figure above, and a `table.txt` of `capacity 100000`
+   only) took 4.4 seconds, and the code review's shape (27,916 unicast /24 routes against 27,916 other /24 `drop`
+   entries, 55,832 steps) took 5.8 seconds. Both exited 0 and printed the result sentence.
+2. Minor, the link wording in `docs/FORMAT.md`. Fixed: section 1 now says that `kernel.txt` and `table.txt` must
+   each be a regular file and not a symbolic link, checked with `LinkOption.NOFOLLOW_LINKS`, and that links and
+   junctions in the folder path above them are followed. No code change.
+3. Minor, the named pipe. Fixed in `docs/FORMAT.md` section 1: the checks are made before the file is opened, and a
+   file replaced by a named pipe in between makes the read wait. No code change.
+4. Minor, the gaps in the ground rule 29 scan. Fixed: `DeterminismRulesTest` also bans `.now(`, `java.text.`,
+   `Formatter` and `err.format(`, and its self-test reports a line `System.err.format(s)` as `err.format(`. Main code
+   holds none of them.
+5. Minor, network and process calls. Fixed: `java.net.`, `InetAddress`, `ProcessBuilder` and `Runtime.getRuntime`
+   are on the same list. Main code holds none of them.
+6. Minor, `@TempDir` in `LineCounterTest`. Declined, with the reason recorded as the finding allows: the test came
+   with the skeleton, JUnit deletes the folder after each test, and moving the three trees under `target/` with a
+   helper that empties the folder first costs about 9 counted lines, which the build limit does not have (2,800 of
+   2,800 after the fixer step).
+7. Minor, `.github/workflows/ci.yml`. No change now, as the finding says. Still to do before the workflow first
+   runs: pin each action to a full commit hash with its tag in a comment, and set `persist-credentials: false` on
+   the checkout step.
+
+## Review findings
+
+### F1. The fixer step: what was done with every review finding (2026-11-24)
+
+- Plan step 8, run by the fixer, an AI agent that wrote no module of this repo, on commit `2604bc8`. Scope: the
+  findings of the code, security, honesty and adversarial reviews. The code, honesty and adversarial reviews
+  committed nothing, so their findings are recorded here for the first time, each with what was done. The security
+  findings are S1 above, and what was done with them is S2.
+- Line budget: 2781 counted lines before and 2800 after (`.\demo.cmd counts`), the build limit exactly. The cut
+  order of spec section 17 is used up (C1, C2), so every fix that needed lines past 2,800 was declined and is listed
+  below with its cost. Room was made without removing an assertion. Removed: `OracleCase` 8 (code finding 8),
+  `ForwardingTable` 5 (`with` calls `Planner.apply` instead of repeating it), `TrieAgainstLinearScanTest` 2 (its
+  printed lookup count, which T1 named first in line; a printed figure, not a check), and 1 each in
+  `ProhibitRouteTest`, `Main` and `CaseFactoryTest`. Added: `StepCheckTest` 26 (two tests and their imports),
+  `Planner` 8 (the new check less the shorter `apply`), and 1 each in `CaseRun`, `ReadmeBlocksTest` and
+  `DeterminismRulesTest`. No Java line is left for a later step. The README timing check that M8 and honesty
+  finding 1 give the docs step needs some, so the orchestrator decides where they come from.
+- Planted faults. A copy of each changed main file was saved outside the repo
+  (`C:\scratch\route-reconcile-fixer\orig`), faults were put into the working files, `StepCheckTest` was run against
+  each, and the copies were put back; `diff` against them printed nothing. (A) The old `Planner` and
+  `ForwardingTable` from `HEAD`: only the size test failed, its check of 16,000 adds over the 30-second margin by
+  22.3 seconds. (B) Three faults in the new `Planner` at once (the steps' prefixes left out of the probe set, a
+  probe never taken off the third-path map, and the old per-op `apply` with the old `with`): the step-prefix test
+  (no violation found) and both naive contrasts (later steps named as well) failed; the size test passed, because
+  the old `apply` of 16,000 adds stayed inside the margin (the test class took 16.25 seconds). So the size went up
+  to 32,000. (C) The old `apply` alone, at 32,000: the size test failed at its apply line, over the margin by 38.6
+  seconds. The old check was not run at 32,000; it already failed at 16,000.
+- Commit authorship (honesty finding 6). Every commit in this repo, from `393e11c` on and this step's included, was
+  made by an AI agent under the machine's git identity, so the author field shows Alex's name and personal email
+  address; each carries the `Co-Authored-By` trailer. History is not rewritten. Whether later agent commits use
+  another local identity is for Alex or the orchestrator to decide.
+- `.\mvnw.cmd -o -B "-DargLine=-Xmx512m" verify` with `MAVEN_OPTS` `-Xmx512m`, one run at a time. The first run
+  failed only in `ReadmeBlocksTest`, because `docs/NUMBERS.md` still held 2781. `docs/NUMBERS.md` was then updated
+  with an editor from `.\demo.cmd counts` (the line count and the longest-line line changed; the case table is the
+  same), and the final run, after this entry was written, gave BUILD SUCCESS, 261 tests, 0 failures, 0 errors, 1
+  skipped (`ProhibitRouteTest`). Free memory was read before every Maven, demo and java run of this step: 1173,
+  1183, 1139, 1222, 1199, 1149, 1148 and 1115 MB, against the 300 MB floor of R3-D37, so no run waited. Every
+  reading is in `C:\scratch\route-reconcile-memory.log`.
+
+Code review, 18 findings:
+
+1. Major. The step check's run time grew with the square of the number of differences, and its locals were
+   misnamed. Fixed, as S2 item 1 says. The locals are now `desiredTable` and `probePrefixes`, and
+   `Reconciler.ranges` calls its desired table `desiredTable` too. The README Limits line with a measured time is
+   for the docs step, which writes that section; it should take its figure from a fresh run of the same command
+   (S2 item 1 has this step's: 42,111 routes in 4.4 seconds).
+2. Major. `ProhibitRouteTest` checked an enum name, not the mapping. Fixed: it asserts that the desired table of a
+   `kernel.txt` holding `prohibit 10.7.0.0/16` is that prefix with the answer trap, through
+   `KernelRoutes.desired(KernelRouteReader.read(...))`. It names no route type, so it compiles today, and it stays
+   skipped with its `@Disabled` text word for word.
+3. Minor. No test can fail on `CaseRun.result()`, and its local `agree` hid half its meaning. Partly fixed: `agree`
+   is gone, and the condition reads `noRangeLeft && violations.isEmpty() && emptyAgain`, with a comment naming the
+   three parts. Declined for the build limit: the assertion with one `StepViolation` (about 6 to 9 counted lines
+   with its imports). So no test checks the failure sentence yet.
+4. Minor. `ConvergenceTest`'s third assertion follows from its first. Kept, because criterion 10 names it, with a
+   comment saying so. For the docs step and the cheat sheet: do not present it as a separate check.
+5. Minor. Members that nothing read: `Op.before()`, `StepViolation.oldAnswer()` and `newAnswer()`,
+   `ForwardingTable.size()` and `Counts.block()` with no argument. The Javadoc option: `Op` now says that no main
+   code reads `before` since cut item 3 removed the per-prefix list, and why it stays. Refusing an op whose `before`
+   differs from the table (about 3 lines and a test) is declined for the build limit. `ForwardingTable.with` joins
+   the list: nothing in `src` calls it now, and its Javadoc says so; it stays because spec section 6 names it.
+6. Minor. `sample` read and worked through its case twice. Fixed: `Main`'s `sample` branch prints through the same
+   `reconcile` method as `demo`, from one `SampleOutput.run()`, which gives the same text, and `ReadmeBlocksTest`
+   reads the case once.
+7. Minor. `TablePairs` hard-coded a /20. Fixed: lengths run from the universe's own to 32, and the offset is drawn
+   below the universe's size, `Math.toIntExact(1L << (32 - length))`, which refuses a /0 or a /1 instead of going
+   wrong without a word. For a /20 the calls on the random source are the same as before, so both universes print
+   the figures T1 recorded. `ExhaustiveUniverseTest.SIZE` stays 4,096 for its two /20s.
+8. Minor. Unused generality in `OracleCase`. Fixed: it holds the expected lines as a `List<String>`, and the
+   `ExpectedLine` record, the varargs filter and the `Kind` enum are gone. A line whose first word is not one of
+   the five kinds, in lower case, is still refused, now by a pattern. 8 counted lines saved.
+9. Minor. Test lines that are hard to explain one by one. Partly fixed, at no line cost: brackets around both
+   shifts in `LinearScan`; masks written `~((1L << (32 - length)) - 1)` in `TablePairs` and
+   `TrieAgainstLinearScanTest`; the map there is `scan` and the scan's answer `expected` (the suggested
+   `scanEntries` made a line of 122 characters); `outside` is `outsideUniverse`, with a comment saying what it holds
+   before and after the loop; `seen` is `runs`, with a comment naming each slot. Declined for the build limit: four
+   separate counters and the subtraction after the loop (2 to 3 lines).
+10. Minor. `ForwardingTable` accepts an entry whose answer is none. Declined for the build limit (3 lines and a
+    test). The Javadoc of `lookup` keeps its sentence about `Match`, which is still where such an entry is refused.
+11. Minor. No test reaches the tie that `KernelRoutes.desired` refuses. Declined for the build limit (about 5
+    counted lines with the import). The throw stays; C2 already lists it as checked by no test.
+12. Minor. `MainTest` and `AsciiOutputTest` check wiring only. The Javadoc option: both now say so, and name
+    `ReadmeBlocksTest` as the test that catches a change to the grid or the plan.
+13. Minor. The second half of why rule 1 always holds in `Reconciler.why`. Kept to mirror `docs/MODEL.md` 6.4,
+    with a comment saying it always holds there.
+14. Minor. `Ipv4Address.parse` and `LpmTrie.put`. Fixed at no line cost: `parse` checks the number of parts and
+    every part once, before adding them up; `put` makes a missing child with a plain `if` and then steps down to it.
+15. Minor. `GridPrinter.cell` repeated "no route". Fixed: it prints `match.answer().show()`, then ` (/n)` only when
+    a prefix matched.
+16. Minor. `SampleOutput.ROOT` is the root for every command. Renamed `REPO_ROOT`; its Javadoc says so and names
+    `Numbers` and `Counts` as users.
+17. Minor. `PlanPrinterTest` said "longest prefix" for the longest prefix text. Reworded: the delete's prefix text
+    is the longest in the plan (15 characters) and sets the padding.
+18. Minor. A byte-order mark is refused with a message that does not name it. The documentation option:
+    `docs/FORMAT.md` section 1 names the mark (character code 65279 at column 1 of line 1), says to save the file
+    without one, and says Windows PowerShell 5.1 writes it when `Set-Content` or `Out-File` is given
+    `-Encoding utf8` (checked on this machine: both files began with the bytes EF BB BF). The message in
+    `LineSource` is unchanged: naming the mark there with a reader test costs about 4 lines.
+
+Security review, 7 findings: S1 items 1 to 7, and S2 items 1 to 7 for what was done.
+
+Honesty review, 6 findings:
+
+1. Major. The README stops at an empty `## How it works`, and no README or `docs/` text yet says the workflow file
+   has not run. A gate for the docs step, as the finding says, not a defect in the work done: this step writes no
+   README text below the first screen. For the docs step: every section of spec 12 below the first screen; in
+   `## Limits`, in substance, that the workflow file has not run, that it was built and run on JDK 26 only, IPv4
+   and the main table only, that real `ip route` output, netlink and switches are not read, and that lines stay
+   within 100 characters for the committed cases only; in `## How the tests were checked`, that an AI agent wrote
+   the expected results separately, from the model documents and the cited sources only, in a folder with no code;
+   in `## Commands`, timings only from `docs/evidence/timings.txt`, with the path added to `FixturePathCaseTest` and
+   a timing check to `ReadmeBlocksTest`, as M8 asks. That check needs Java lines and none is left (see above).
+   Acceptance should not start while the README has an empty section.
+2. Minor. `docs/FORMAT.md` line 20 said links are not followed, which was false for the folders above the file.
+   Fixed, as S2 items 2 and 3 say.
+3. Minor. "Where the repo stands" in `docs/BUILD_PLAN.md` was out of date. Updated, each figure with its date: 1878
+   at commit `63fc8c8`, and 2800 in 64 files from `.\demo.cmd counts` at this step.
+4. Minor. The Linux runner label on line 15 of `.github/workflows/ci.yml` is a product name of a round 3 target
+   employer that is on the company-name list, while spec section 3.1 item 7 fixes the file with that label. Left
+   for the orchestrator, as the finding asks; the file is unchanged. The choices: keep the label as the platform
+   identifier that spec 3.1 item 7 requires, or change the matrix to `[macos-latest, windows-latest]`, which keeps a
+   POSIX leg for `./mvnw` and `./demo.sh`. Either way the README Limits section says the workflow has not run.
+5. Minor. `cases/NOTES.md` says its lines were derived "by hand" and names no author. `NOTES.md` is unchanged (the
+   oracle's record, O2). `docs/FORMAT.md` section 5 now says that an AI agent, given only the model documents, the
+   saved sources and a brief, and no code, wrote `cases/` and `cases/NOTES.md` in a folder of its own. The README
+   sentence is the docs step's (item 1).
+6. Minor. The author field of every commit. Recorded above under F1. History is not rewritten, and no email address
+   is written into the repo.
+
+Adversarial review, 2 findings:
+
+1. Minor. No test covered a step on a prefix in neither table. Fixed:
+   `StepCheckTest.aStepOnAPrefixInNeitherTableIsCheckedAtItsOwnAddresses` runs the five steps of the finding on
+   `split-into-halves` (add 10.7.0.32/27 to drop, the real plan, delete the /27) and expects its 8 violations,
+   steps 1 to 4 at 10.7.0.32 and 10.7.0.63, each seen as drop. The rewritten check keeps the steps' own prefixes in
+   its probe set; with that line made a no-op (planted run B above), the test failed with no violation found.
+   `docs/MODEL.md` 7.4 now says that a step's own prefix joins the probe set.
+2. Minor. The universes never see some shapes of table. The second option: one line added at the end of T1 saying
+   what the brute force covers. Drawing covering prefixes of length 1 to 19 in `TablePairs` would change the seeded
+   draws of both universes and needs lines the build limit does not have.

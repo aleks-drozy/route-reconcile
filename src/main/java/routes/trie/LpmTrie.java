@@ -29,13 +29,14 @@ public final class LpmTrie<V> {
         Map.Entry<Ipv4Prefix, V> entry = Map.entry(prefix, value);
         Node<V> node = root;
         for (int depth = 0; depth < prefix.length(); depth++) {
-            if (bitIsOne(prefix.first(), depth)) {
-                node.one = node.one == null ? new Node<>() : node.one;
-                node = node.one;
-            } else {
-                node.zero = node.zero == null ? new Node<>() : node.zero;
-                node = node.zero;
+            // Make the child on the side of the next bit when it is missing, then step down to it.
+            boolean one = bitIsOne(prefix.first(), depth);
+            if (one && node.one == null) {
+                node.one = new Node<>();
+            } else if (!one && node.zero == null) {
+                node.zero = new Node<>();
             }
+            node = one ? node.one : node.zero;
         }
         if (node.entry == null) {
             size++;

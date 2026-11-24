@@ -45,8 +45,9 @@ public final class Main {
                 return reconcile(CaseRun.of(Path.of(args[1]), args[1]), out);
             }
             if (command.equals("sample") && args.length == 1) {
-                out.print(SampleOutput.block() + "\n" + SampleOutput.result() + "\n");
-                return 0;
+                // The README block and the result sentence under it, which is what reconcile prints for the demo's
+                // case. One read of the case gives both, as SampleOutput.block() and SampleOutput.result() would.
+                return reconcile(SampleOutput.run(), out);
             }
             if (command.equals("counts") && args.length == 1) {
                 out.print(Numbers.page());

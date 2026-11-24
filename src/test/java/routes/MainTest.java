@@ -12,7 +12,11 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import routes.report.SampleOutput;
 
-/** One test per exit code of the command line: 0 success, 1 plan refused, 2 input error (spec criteria 2 and 5). */
+/**
+ * One test per exit code of the command line: 0 success, 1 plan refused, 2 input error (spec criteria 2 and 5). The
+ * exit 0 test builds its expected block from SampleOutput.block(), the same call Main makes, so it checks the wiring
+ * only: a change to the grid or the plan passes it, and ReadmeBlocksTest is the test that catches one.
+ */
 class MainTest {
 
     @Test

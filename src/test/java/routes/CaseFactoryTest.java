@@ -35,12 +35,11 @@ class CaseFactoryTest {
         List<DynamicContainer> containers = new ArrayList<>();
         for (OracleCase c : cases) {
             List<String> produced = produced(c);
-            List<String> expected = c.lines(OracleCase.Kind.values());
             List<DynamicTest> tests = new ArrayList<>();
-            for (String line : expected) {
+            for (String line : c.expected()) {
                 tests.add(dynamicTest(line, () -> assertTrue(produced.contains(line), "produced: " + produced)));
             }
-            tests.add(dynamicTest("no other line, and the same order", () -> assertEquals(expected, produced)));
+            tests.add(dynamicTest("no other line, and the same order", () -> assertEquals(c.expected(), produced)));
             containers.add(dynamicContainer(c.name(), tests));
         }
         return containers;

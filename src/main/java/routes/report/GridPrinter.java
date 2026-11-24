@@ -68,9 +68,12 @@ public final class GridPrinter {
         return range.first() + "-" + range.last();
     }
 
-    /** Answer.show() and the matched prefix length, such as "drop (/24)", or "no route" when no prefix matched. */
+    /**
+     * Answer.show() and the matched prefix length, such as "drop (/24)". When no prefix matched, the answer is none,
+     * whose show() is "no route", and no length follows.
+     */
     static String cell(Match match) {
-        return match.prefix().map(prefix -> match.answer().show() + " (/" + prefix.length() + ")").orElse("no route");
+        return match.answer().show() + match.prefix().map(prefix -> " (/" + prefix.length() + ")").orElse("");
     }
 
     /** The text followed by spaces up to the width. */

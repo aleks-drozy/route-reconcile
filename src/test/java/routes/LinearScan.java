@@ -17,8 +17,8 @@ final class LinearScan {
             Ipv4Address address) {
         // Rule 1 keeps the entries whose first length bits equal the address's. A shift by 32 leaves 0 on both
         // sides, so a /0 matches every address.
-        List<Map.Entry<Ipv4Prefix, V>> basic = entries.stream().filter(e -> e.getKey().first().value()
-                >>> (32 - e.getKey().length()) == address.value() >>> (32 - e.getKey().length())).toList();
+        List<Map.Entry<Ipv4Prefix, V>> basic = entries.stream().filter(e -> (e.getKey().first().value()
+                >>> (32 - e.getKey().length())) == (address.value() >>> (32 - e.getKey().length()))).toList();
         // Rule 2 keeps the longest of those.
         int longest = basic.stream().mapToInt(e -> e.getKey().length()).max().orElse(-1);
         return basic.stream().filter(e -> e.getKey().length() == longest).findFirst();

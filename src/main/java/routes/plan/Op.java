@@ -7,6 +7,10 @@ import routes.model.Answer;
  * One plan operation (docs/MODEL.md section 7.1). answer is what the table gets and before is what it had: ADD
  * carries the kernel's answer and before none; CHANGE carries the kernel's answer and the table's previous answer;
  * DELETE carries none and the table's previous answer.
+ *
+ * <p>No main code reads before: the per-prefix list of reconcile, which would have shown it, was cut at the size
+ * checkpoint (cut item 3), and applying an op does not compare it with the table. It stays because spec section 6
+ * names it, and the constructor still checks it against the kind.
  */
 public record Op(OpKind kind, Ipv4Prefix prefix, Answer answer, Answer before) {
 

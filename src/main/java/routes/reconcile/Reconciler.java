@@ -48,15 +48,15 @@ public final class Reconciler {
      */
     public static List<DisagreementRange> ranges(SortedMap<Ipv4Prefix, Answer> desired, ForwardingTable actual) {
         // The desired table is looked up the same way as the switch table; its capacity is never used.
-        ForwardingTable kernel = new ForwardingTable(desired.size(), desired);
+        ForwardingTable desiredTable = new ForwardingTable(desired.size(), desired);
         List<Ipv4Address> probes = new ArrayList<>(Probes.of(desired.keySet(), actual.entries().keySet()));
         List<DisagreementRange> ranges = new ArrayList<>();
         int start = 0;
         while (start < probes.size()) {
-            Match k = kernel.lookup(probes.get(start));
+            Match k = desiredTable.lookup(probes.get(start));
             Match t = actual.lookup(probes.get(start));
             int next = start + 1;
-            while (next < probes.size() && k.equals(kernel.lookup(probes.get(next)))
+            while (next < probes.size() && k.equals(desiredTable.lookup(probes.get(next)))
                     && t.equals(actual.lookup(probes.get(next)))) {
                 next++;
             }
@@ -71,6 +71,8 @@ public final class Reconciler {
 
     /** The first of the seven rules of docs/MODEL.md section 6.4 that applies, K the kernel's match, T the table's. */
     private static String why(Match kernel, Match table) {
+        // The second half of rule 1 mirrors docs/MODEL.md 6.4 and always holds here: when both answers are none they
+        // are equal, so the run is not a range and this method is never called for it.
         if (table.prefix().isEmpty() && !kernel.answer().equals(NONE)) {
             return "not in the table";
         }

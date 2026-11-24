@@ -61,11 +61,13 @@ public record CaseRun(String name, SortedMap<Ipv4Prefix, Answer> desired, Forwar
             return "";
         }
         ForwardingTable after = Planner.apply(table, p.steps());
-        boolean agree = Reconciler.ranges(desired, after).isEmpty() && violations.isEmpty();
+        boolean noRangeLeft = Reconciler.ranges(desired, after).isEmpty();
         boolean emptyAgain = Planner.plan(desired, after) instanceof PlanResult.Plan again && again.steps().isEmpty();
         String start = "After " + p.steps().size() + (p.steps().size() == 1 ? " step " : " steps ");
-        return start + (agree && emptyAgain ? "both tables send every address the same way, no address took a third"
-                + " path, and a second plan is empty." : "the step check, the table after it or a second plan failed.");
+        // all three parts: no range is left, the step check found no address on a third path, and nothing to plan
+        return start + (noRangeLeft && violations.isEmpty() && emptyAgain ? "both tables send every address the same"
+                + " way, no address took a third path, and a second plan is empty." : "the step check, the table after"
+                + " it or a second plan failed.");
     }
 
     /** The text with each character outside printable ASCII replaced by a question mark, so output stays ASCII. */

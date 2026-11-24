@@ -40,30 +40,29 @@ class TrieAgainstLinearScanTest {
     @Test
     void theTrieAndTheScanAgreeAfterEveryPutAndRemoveInSeededRuns() {
         java.util.Random random = new java.util.Random(7);
-        int lookups = 0;
         for (int run = 1; run <= 200; run++) {
             LpmTrie<Integer> trie = new LpmTrie<>();
-            TreeMap<Ipv4Prefix, Integer> list = new TreeMap<>();
+            // The scan's entries: the same entries as the trie, in a map that LinearScan reads one entry at a time.
+            TreeMap<Ipv4Prefix, Integer> scan = new TreeMap<>();
             long[] bases = {random.nextLong(1L << 32), random.nextLong(1L << 32), 0x7FFFFFFFL, Ipv4Address.MAX};
             for (int op = 0; op < 24; op++) {
                 int length = random.nextInt(4) == 0 ? 32 * random.nextInt(2) : random.nextInt(33);
-                long first = bases[random.nextInt(4)] & -(1L << (32 - length));
+                long first = bases[random.nextInt(4)] & ~((1L << (32 - length)) - 1);
                 Ipv4Prefix prefix = new Ipv4Prefix(new Ipv4Address(first), length);
                 if (random.nextInt(3) == 0) {
-                    assertEquals(list.remove(prefix) != null, trie.remove(prefix), "run " + run + " remove " + prefix);
+                    assertEquals(scan.remove(prefix) != null, trie.remove(prefix), "run " + run + " remove " + prefix);
                 } else {
-                    list.put(prefix, op);
+                    scan.put(prefix, op);
                     trie.put(prefix, op);
                 }
-                assertEquals(list.size(), trie.size(), "run " + run);
-                for (Ipv4Address probe : Probes.of(list.keySet(), List.of(prefix))) {
-                    var scan = LinearScan.longestMatch(list.entrySet(), probe).orElse(null);
-                    assertEquals(scan, trie.longestMatch(probe).orElse(null), "run " + run + " " + probe);
-                    lookups++;
+                assertEquals(scan.size(), trie.size(), "run " + run);
+                for (Ipv4Address probe : Probes.of(scan.keySet(), List.of(prefix))) {
+                    var expected = LinearScan.longestMatch(scan.entrySet(), probe).orElse(null);
+                    assertEquals(expected, trie.longestMatch(probe).orElse(null), "run " + run + " " + probe);
                 }
             }
         }
         System.out.println("TrieAgainstLinearScanTest: no disagreement found in 200 seeded runs, all 200 of them used"
-                + " randomness, " + lookups + " lookups compared; the committed cases are checked apart from these");
+                + " randomness; the committed cases are checked apart from these");
     }
 }

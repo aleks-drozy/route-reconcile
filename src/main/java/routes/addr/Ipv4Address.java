@@ -1,5 +1,7 @@
 package routes.addr;
 
+import java.util.Arrays;
+
 /**
  * An IPv4 address as an unsigned 32-bit number, held in a long from 0 (0.0.0.0) to 4294967295 (255.255.255.255).
  * A signed int would sort 128.0.0.0 and above before 10.0.0.0; a long compares in address order.
@@ -15,16 +17,18 @@ public record Ipv4Address(long value) implements Comparable<Ipv4Address> {
         }
     }
 
-    /** Reads a.b.c.d: four numbers from 0 to 255, decimal digits only, with no sign and no leading zero. */
+    /**
+     * Reads a.b.c.d: four numbers from 0 to 255, decimal digits only, with no sign and no leading zero. The text is
+     * checked whole first, then the four numbers are added up, most significant first.
+     */
     public static Ipv4Address parse(String text) {
         String[] parts = text.split("\\.", -1);
+        if (parts.length != 4 || Arrays.stream(parts).anyMatch(part -> number(part, 255) < 0)) {
+            throw new IllegalArgumentException("not an IPv4 address a.b.c.d: " + text);
+        }
         long value = 0;
         for (String part : parts) {
-            int octet = number(part, 255);
-            if (parts.length != 4 || octet < 0) {
-                throw new IllegalArgumentException("not an IPv4 address a.b.c.d: " + text);
-            }
-            value = value * 256 + octet;
+            value = value * 256 + number(part, 255);
         }
         return new Ipv4Address(value);
     }

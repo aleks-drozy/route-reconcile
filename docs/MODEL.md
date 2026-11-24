@@ -241,6 +241,12 @@ probe's answer then is neither its old answer nor its new answer, the address ha
 and the check reports the step, the address and the three answers. By 6.2 the probes stand for every address at
 every step.
 
+The steps' own prefixes join the probe set, so a step on a prefix from neither table is checked too, at that
+prefix's own first, last and after-last addresses. A step changes the match only of addresses inside its own prefix,
+so after each step the check looks up again only the probes inside that prefix, and every other probe keeps the
+answer it had after the step before. A probe on a third path is reported after every step until its answer is its
+old or its new one again.
+
 ### 7.5 Why no address takes a third path
 
 This is an argument for this model, not a claim about hardware. Take any address `a`, its old answer (from the

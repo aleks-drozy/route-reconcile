@@ -54,6 +54,8 @@ class ConvergenceTest {
         ForwardingTable after = Planner.apply(table, ((PlanResult.Plan) Planner.plan(desired, table)).steps());
         assertEquals(List.of(), Reconciler.prefixDiffs(desired, after));
         assertEquals(List.of(), Reconciler.ranges(desired, after));
+        // Criterion 10 names this check, but it follows from the first one: the planner makes one op per prefix
+        // difference, and the desired prefixes fitted the same capacity before, so it is not a separate finding.
         assertEquals(List.of(), ((PlanResult.Plan) Planner.plan(desired, after)).steps());
     }
 }

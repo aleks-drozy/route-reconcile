@@ -9,7 +9,11 @@ import org.junit.jupiter.api.Test;
 import routes.report.Numbers;
 import routes.report.SampleOutput;
 
-/** The output of every Main command is ASCII (criterion 16), and each command reaches its own branch. */
+/**
+ * The output of every Main command is ASCII (criterion 16), and each command reaches its own branch. The sample and
+ * counts texts are compared with SampleOutput and Numbers.page(), the calls Main makes, so this checks the wiring only;
+ * ReadmeBlocksTest compares them with README.md and docs/NUMBERS.md.
+ */
 class AsciiOutputTest {
 
     /** The exit code, then the arguments. A change that adds a command adds it here. */

@@ -37,7 +37,9 @@ class ExhaustiveUniverseTest {
     void everyAddressInTheUniverseIsCheckedThreeWays(String universe, long seed) {
         base = Ipv4Prefix.parse(universe).first().value();
         java.util.Random random = new java.util.Random(seed);
-        int[] seen = new int[4];
+        // How many runs had: [0] a third path in the deletes-first order, [1] one in the shortest-first order (the
+        // order of the naive list below), [2] a reported range, [3] deletes of prefixes of two or more lengths.
+        int[] runs = new int[4];
         for (int run = 1; run <= 100; run++) {
             TablePairs pair = TablePairs.next(Ipv4Prefix.parse(universe), random);
             ForwardingTable kernel = new ForwardingTable(1, pair.desired());
@@ -48,16 +50,18 @@ class ExhaustiveUniverseTest {
             var ranges = Reconciler.ranges(pair.desired(), pair.table());
             assertTrue(IntStream.range(1, ranges.size()).allMatch(r -> ranges.get(r - 1).last().value()
                     < ranges.get(r).first().value()), "ranges overlap or are out of order in run " + run);
-            long outside = ranges.stream().mapToLong(r -> r.last().value() - r.first().value() + 1).sum();
+            // Starts as the size of all the ranges together. Each address of the universe that lies in a range is taken
+            // off below, so after the loop it is the number of range addresses outside the universe.
+            long outsideUniverse = ranges.stream().mapToLong(r -> r.last().value() - r.first().value() + 1).sum();
             for (int i = 0; i < SIZE; i++) {
                 long a = base + i;
                 boolean inRange = ranges.stream().anyMatch(r -> r.first().value() <= a && a <= r.last().value());
                 assertEquals(!oldAnswer[i].equals(newAnswer[i]), inRange, "run " + run + " " + at(i));
-                outside -= inRange ? 1 : 0;
+                outsideUniverse -= inRange ? 1 : 0;
             }
             Ipv4Address zero = new Ipv4Address(0);
             boolean differsOutside = !kernel.lookup(zero).answer().equals(pair.table().lookup(zero).answer());
-            assertEquals(differsOutside ? Ipv4Address.MAX + 1 - SIZE : 0, outside, "run " + run);
+            assertEquals(differsOutside ? Ipv4Address.MAX + 1 - SIZE : 0, outsideUniverse, "run " + run);
             List<Op> steps = ((PlanResult.Plan) Planner.plan(pair.desired(), pair.table())).steps();
             assertEquals(List.of(), thirdPathSteps(pair.table(), steps), "run " + run);
             ForwardingTable after = Planner.apply(pair.table(), steps);
@@ -67,17 +71,17 @@ class ExhaustiveUniverseTest {
                 List<Integer> found = thirdPathSteps(pair.table(), naive.get(n));
                 assertEquals(found, Planner.check(naive.get(n), pair.table(), pair.desired()).stream()
                         .map(v -> v.step()).distinct().toList(), "run " + run + ", naive order " + n);
-                seen[n] += found.isEmpty() ? 0 : 1;
+                runs[n] += found.isEmpty() ? 0 : 1;
             }
-            seen[2] += ranges.isEmpty() ? 0 : 1;
-            seen[3] += steps.stream().filter(op -> op.kind() == OpKind.DELETE).map(op -> op.prefix().length())
+            runs[2] += ranges.isEmpty() ? 0 : 1;
+            runs[3] += steps.stream().filter(op -> op.kind() == OpKind.DELETE).map(op -> op.prefix().length())
                     .distinct().count() > 1 ? 1 : 0;
         }
-        assertTrue(seen[0] > 0 && seen[1] > 0 && seen[2] > 50 && seen[3] > 0, java.util.Arrays.toString(seen));
+        assertTrue(runs[0] > 0 && runs[1] > 0 && runs[2] > 50 && runs[3] > 0, java.util.Arrays.toString(runs));
         System.out.println("ExhaustiveUniverseTest " + universe + ": no violation found in 100 seeded runs, all 100"
-                + " of them used randomness, " + SIZE + " addresses each; " + seen[2] + " runs had a disagreement and "
-                + seen[3] + " deleted prefixes of two or more lengths; the deletes-first and shortest-first orders"
-                + " took a third path in " + seen[0] + " and " + seen[1] + " runs, at the steps the step check named");
+                + " of them used randomness, " + SIZE + " addresses each; " + runs[2] + " runs had a disagreement and "
+                + runs[3] + " deleted prefixes of two or more lengths; the deletes-first and shortest-first orders"
+                + " took a third path in " + runs[0] + " and " + runs[1] + " runs, at the steps the step check named");
     }
 
     private Ipv4Address at(int i) {

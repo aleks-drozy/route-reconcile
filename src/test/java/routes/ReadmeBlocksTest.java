@@ -14,14 +14,15 @@ import routes.report.SampleOutput;
 /**
  * Criterion 15: the README's sample block and the result sentence under it are what sample prints now, and
  * docs/NUMBERS.md is what counts prints now, so a figure that drifts fails the build. Carriage returns and path
- * separators are normalised on both sides.
+ * separators are normalised on both sides. The demo's case is read once for both the block and the sentence.
  */
 class ReadmeBlocksTest {
 
     @Test
     void theReadmeSampleAndDocsNumbersAreWhatTheCommandsPrintNow() throws IOException {
-        String sample = "<!-- sample:start -->\n```text\n" + SampleOutput.block() + "```\n<!-- sample:end -->\n\n"
-                + SampleOutput.result() + "\n";
+        var run = SampleOutput.run();
+        String sample = "<!-- sample:start -->\n```text\n" + run.block() + "```\n<!-- sample:end -->\n\n"
+                + run.result() + "\n";
         String readme = normal(Files.readString(Path.of("README.md"), UTF_8));
         assertTrue(readme.contains(normal(sample)), "README.md does not hold:\n" + sample);
         assertEquals(normal(Numbers.page()), normal(Files.readString(Path.of("docs", "NUMBERS.md"), UTF_8)));

@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.SortedMap;
 import java.util.stream.Stream;
 import routes.addr.Ipv4Prefix;
@@ -23,16 +22,7 @@ import routes.reconcile.KernelRoutes;
  * One committed case under cases/ (docs/FORMAT.md sections 5 and 6): its kernel routes and its switch table, read
  * through the two readers, and the lines of the expected.txt the oracle step wrote. Tests run from the repo root.
  */
-public record OracleCase(String name, List<KernelRoute> routes, ForwardingTable table, List<ExpectedLine> expected) {
-
-    /** The five kinds of expected line, each named by the line's first word. */
-    public enum Kind {
-        RANGE, PREFIX, STEP, PEAK, REFUSED
-    }
-
-    /** One line of expected.txt: its kind and its whole text. */
-    public record ExpectedLine(Kind kind, String text) {
-    }
+public record OracleCase(String name, List<KernelRoute> routes, ForwardingTable table, List<String> expected) {
 
     /** Every folder under cases/, sorted by name. */
     public static List<OracleCase> all() throws IOException {
@@ -60,22 +50,18 @@ public record OracleCase(String name, List<KernelRoute> routes, ForwardingTable 
         return Planner.plan(desired(), table);
     }
 
-    /** The texts of the expected lines of these kinds, in file order. */
-    public List<String> lines(Kind... kinds) {
-        List<Kind> wanted = List.of(kinds);
-        return expected.stream().filter(line -> wanted.contains(line.kind())).map(ExpectedLine::text).toList();
-    }
-
     /**
-     * Comment and blank lines are skipped (docs/FORMAT.md section 1). A first word that names no kind is refused by
-     * valueOf; a word in the wrong case gets through here, but its line then matches no line the tool writes.
+     * The lines of expected.txt in file order. Comment and blank lines are skipped (docs/FORMAT.md section 1). A line
+     * whose first word is not one of the five kinds of line in section 6, written in lower case, is refused.
      */
-    private static List<ExpectedLine> read(Path folder) throws IOException {
-        List<ExpectedLine> lines = new ArrayList<>();
+    private static List<String> read(Path folder) throws IOException {
+        List<String> lines = new ArrayList<>();
         for (String text : Files.readAllLines(folder.resolve("expected.txt"), StandardCharsets.UTF_8)) {
             if (!text.isBlank() && !text.startsWith("#")) {
-                String word = text.split(" ", 2)[0];
-                lines.add(new ExpectedLine(Kind.valueOf(word.toUpperCase(Locale.ROOT)), text));
+                if (!text.matches("(range|prefix|step|peak|refused) .*")) {
+                    throw new IllegalArgumentException(folder + "/expected.txt: no such kind of line: " + text);
+                }
+                lines.add(text);
             }
         }
         return lines;
