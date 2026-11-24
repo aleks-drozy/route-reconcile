@@ -902,3 +902,104 @@ Non-obvious calls made while building this repo, with the date, written by the A
   one at a time. The final verify ran after this entry was written. Free memory was read before every Maven and demo
   run of this step: 819, 984, 1052, 1335, 1538, 1586, 1619 and 1676 MB, against the 300 MB floor of R3-D37, so no run waited. Every reading is in
   `C:\scratch\route-reconcile-memory.log`.
+
+## Security review
+
+### S1. Security review of commit 383602d, build spec section 18 item 4 (2026-11-24)
+
+- Run by the security review step, an AI agent that wrote no module of this repo, on a fresh clone in
+  `C:\scratch\route-reconcile-review-security\`, deleted afterwards. Scope: input size and line limits, symbolic
+  links and non-regular files (`LinkOption.NOFOLLOW_LINKS`), trie depth, recursion on input, network, secrets,
+  writes outside `target/`, and the wall clock, default time zone and default locale in main code (ground rule 29).
+  Nothing in `src/`, `docs/` or `cases/` was changed; this section is the only edit.
+- Every Java run (one `.\demo.cmd counts` to compile, then `java -Xmx512m -cp target\demo-classes routes.Main ...`)
+  was preceded by the memory guard of build spec section 3.2 with the 300 MB floor of R3-D37, and ran only when no
+  other Java process was running. No reading was below the floor, so no run waited. The readings are in
+  `C:\scratch\route-reconcile-memory.log`.
+
+Findings, most severe first. None is fixed by this step; the fixer step takes them.
+
+1. Major. `src/main/java/routes/plan/Planner.java` (`check` and `apply`), through `ForwardingTable.with`. The 1 MB
+   and 400-character limits bound the input but not the work done on it. `check` rebuilds the whole table (a
+   `TreeMap` copy and a new trie) at every step, then looks up every probe in three tables at every step, so a plan
+   of n steps over p probes costs about n x p lookups and n table copies; `CaseRun.result()` copies the table n more
+   times through `apply`. Measured on the clone with `routes.Main reconcile <folder>`, a `kernel.txt` of n
+   `blackhole` /32 routes and a `table.txt` of `capacity 100000` with no entries: 1,000 routes 0.8 s, 2,000 1.6 s,
+   4,000 5.0 s, 8,000 17.9 s, 16,000 72.9 s, each exit 0. The time grows about four times for each doubling. A
+   `kernel.txt` of this shape at the 1,048,576-byte limit holds 42,111 routes (counted when it was generated); it
+   was not run. With a `table.txt` near its own limit as well, a plan that fits can reach 100,000 steps.
+   Fix wanted: keep the step check's output the same and make it incremental. Build one `LpmTrie` for the current
+   table and `put` or `remove` per step instead of calling `with`. After a step, look up only the probes inside that
+   step's prefix (`subSet(first, true, last, true)` of the probe set), since no other address can change its match.
+   Keep a sorted map of the probes in violation now and report all of them at every step, as the code does today,
+   so `StepCheckTest` and `ExhaustiveUniverseTest` see the same list. Look up each probe's old and new answers once,
+   not once per step. Make `apply` copy the entries once and apply every op to that copy. Each probe lies in at most
+   one prefix of each length, so the check then costs at most 33 lookups per probe. Add a test that a plan of
+   several thousand /32 adds finishes inside the wide margin of ground rule 31, or record why none fits the line
+   budget.
+2. Minor. `docs/FORMAT.md` line 20 says "Links are not followed", but only the last part of each path is checked,
+   as M4 records. A case folder that is itself a link is followed: on the clone, `reconcile cases\zz-symlink` and
+   `reconcile cases\zz-junction` (a folder link made with `mklink /D` and a junction made with `mklink /J`, both
+   pointing outside `cases/`) each read the linked folder's files and exited 0. Only files named `kernel.txt` and
+   `table.txt` can be reached this way, through a path the user gives, so no code change is wanted. Fix wanted:
+   reword line 20 to say that `kernel.txt` and `table.txt` must each be a regular file and not a symbolic link
+   (`LinkOption.NOFOLLOW_LINKS`), and that links and junctions in the folder path above them are followed.
+3. Minor. `src/main/java/routes/read/LineSource.java` lines 56 to 68: the link check, the regular-file check and the
+   open are separate steps. A file swapped for a symbolic link in between is still refused, because the open passes
+   `NOFOLLOW_LINKS` too. A file swapped for a named pipe on Linux or macOS is not: the open waits for a writer, so
+   the run hangs. Only someone who can write into the case folder during the run can do this, and Java has no
+   non-blocking open for a plain read, so no code change is wanted. Fix wanted: one sentence in `docs/FORMAT.md`
+   beside the link rule saying the checks are made before the file is opened, and that a file replaced by a named
+   pipe between the two makes the read wait.
+4. Minor. `src/test/java/routes/DeterminismRulesTest.java` lines 22 to 28 (ground rule 29). Main code is clean
+   today: a search of `src/main/java` found no clock, zone or default-locale call, and every `String.format` and
+   `toLowerCase` in it names `Locale.ROOT`. But the banned list misses calls that read the default locale or the
+   clock: `new Formatter(`, the `java.text` formatters (`NumberFormat`, `DecimalFormat`, `MessageFormat`,
+   `DateFormat`, `SimpleDateFormat`), `DateTimeFormatter.ofLocalized...`, a `PrintStream.format` called on any name
+   but `out` (such as `System.err.format(`), and the `now` methods of the date types not listed (`OffsetTime`,
+   `MonthDay` and others). Fix wanted: add `.now(`, `java.text.`, `Formatter` and `err.format(` to the list, with one
+   self-test line for one of them.
+5. Minor. `src/test/java/routes/DeterminismRulesTest.java`: no test keeps network or process calls out of main code.
+   Build spec section 3.3 rules out network, and criterion 24 checks reflection only. A search found no `java.net`,
+   socket, URL, HTTP client, `InetAddress` (which can make a DNS query) or `ProcessBuilder` in `src/main`, `src/test`
+   or `tools`, so nothing is wrong today. Fix wanted: add `java.net.`, `InetAddress`, `ProcessBuilder` and
+   `Runtime.getRuntime` to the banned list.
+6. Minor. `src/test/java/routes/report/LineCounterTest.java` lines 48, 63 and 75: three tests take a JUnit
+   `@TempDir`, made under the system temp folder (`java.io.tmpdir`), outside `target/`. JUnit deletes it afterwards,
+   but it is the only write by this repo's code outside `target/`. The test came with the skeleton. Fix wanted: write
+   these trees under `target/line-counter-tests/<test>` as the reader tests do, emptying the folder first, or record
+   why `@TempDir` stays.
+7. Minor, no change wanted now. `.github/workflows/ci.yml`: the three actions are pinned by major tag (`@v6`, `@v5`,
+   `@v6`), not by commit hash, and `actions/checkout` leaves its token in the clone's git config for the job, its
+   default. The token is read-only (`permissions: contents: read`), the workflow has not been run, and the build
+   spec fixes this file as copied. Fix wanted before the workflow first runs: pin each action to a full commit hash
+   with its tag in a comment, and set `persist-credentials: false` on the checkout step.
+
+Checked, no finding:
+
+- Size and line limits. `LineSource` refuses a file over 1,048,576 bytes before reading it and reads at most one
+  byte past the limit, so a file that grows after the size check is refused too. Every line, comments included, is
+  refused over 400 characters or for any character outside 32 to 126, so no control character reaches a message
+  that repeats an input word. `TableReader` refuses entries past the capacity line, which is at most 100,000.
+- Links and non-regular files. `Files.isSymbolicLink`, `Files.isRegularFile(path, NOFOLLOW_LINKS)` and
+  `Files.newInputStream(path, NOFOLLOW_LINKS)`; a link, a folder and a missing path are refused with line 0 (reader
+  tests and `bad/` folders). `Numbers.page()` skipped both the folder link and the junction under `cases/` on the
+  clone: `counts` printed no row for either. With `NOFOLLOW_LINKS`, JDK 26 reports a junction as neither a link nor
+  a folder (a scratch probe printed `isSymbolicLink=false isDirectory(NOFOLLOW_LINKS)=false isOther=true`).
+- Trie depth and recursion. The `Ipv4Prefix` constructor refuses a length outside 0 to 32, so `LpmTrie.put` walks
+  at most 32 levels and `longestMatch` is a loop of at most 32 steps. No method in `src/main` calls itself. The
+  folder walks use `Files.walk` and `Files.list`, which keep their own stack. The regular expressions in
+  `InputLine`, `Ipv4Address`, `KernelRouteReader` and `CaseRun` are single classes or bounded repeats on words of at
+  most 400 characters.
+- Network. None in `src/main`, `src/test`, `tools`, `demo.cmd` or `demo.sh`. The Maven Wrapper fetches Maven 3.9.16
+  from Maven Central once and checks it against `distributionSha256Sum`.
+- Secrets. A search of the tracked files for password, secret, token and key shapes, and of the history for
+  private-key and access-key shapes, found only the Maven Wrapper's optional `MVNW_USERNAME` and `MVNW_PASSWORD`
+  variables, which this repo does not set. No `.env` or key file is tracked.
+- Writes. `src/main` has no write call; `Main` writes only to standard output. `demo.cmd` and `demo.sh` write only
+  under `target/`. The other tests write under `target/main-test/` and `target/reader-tests/`. Finding 6 is the one
+  write outside `target/`.
+- Ground rule 29. `src/main` holds no wall clock, default zone or default locale call; `Counts` and `PlanPrinter`
+  pass `Locale.ROOT`. Finding 4 is about the test that guards this, not the code.
+- Output. A refusal message repeats input words only after the line has passed the printable-ASCII check, and
+  `CaseRun.printable` turns anything outside printable ASCII in a folder name or path message into `?`.
