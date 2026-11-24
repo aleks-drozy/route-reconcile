@@ -1,0 +1,220 @@
+route-reconcile: acceptance check (round 3 plan, section (e) step 11; build spec section 9)
+
+Run on 2026-11-24 by an AI agent in the acceptance step, which wrote no module of this repo, on this Windows 11
+machine with JDK 26.0.1. Times are UTC, the machine's local time. Every result below was printed by a command run in
+this step, in the repo or in a fresh git clone of it in C:\scratch\route-reconcile-accept (deleted afterwards). The
+one exception is the demo timing of criterion 2: as the step's brief says, the demo was run again for its exit code
+and output, and the timing figures are taken from docs/evidence/timings.txt.
+
+Starting commit, recorded with git rev-parse --short HEAD before anything was written: 9b8f0b7.
+The clone was made from the repo at 9b8f0b7 and held no target folder before the first demo run.
+
+Memory guard (build spec section 3.2, with the 300 MB floor of R3-D37): free memory was read with
+[math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024) before every Maven, demo and java
+run of this step, with two lapses: one java -version check at the start ran before any reading (a reading of 987 MB
+was taken a minute after it), and one reading (916 MB) covered the Git Bash script of criterion 17, which ran
+bash ./mvnw and then bash ./demo.sh. The readings ran from 914 to 1963 MB, none under the floor, so no run waited.
+MAVEN_OPTS was -Xmx512m, every Maven command line also carried "-DargLine=-Xmx512m", and one run went at a time.
+Every reading is in C:\scratch\route-reconcile-memory.log, outside the repo.
+
+The grep patterns of criteria 20, 21 and 22 were typed on the command line from build spec section 9. They are not
+written in this file.
+
+Result: 27 criteria PASS, 0 FAIL, 1 CUT (criterion 28, cut item 1 of spec section 17).
+
+
+Criterion 1. PASS.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" verify in the repo (1913 MB before): exit 0, BUILD SUCCESS,
+  "Tests run: 261, Failures: 0, Errors: 0, Skipped: 1". The one skipped test is routes.read.ProhibitRouteTest, the
+  drill 3 slot, still annotated @Disabled("Left for Alex to write by hand: ...").
+
+Criterion 2. PASS.
+  .\demo.cmd in the fresh clone, no target folder before it, no Maven run before it (1000 MB before): exit 0. It
+  compiled once and printed 24 lines. Line 1: "two-uplinks: where the kernel and the switch table send traffic
+  differently". Line 14: "plan: adds and changes longest prefix first, then deletes shortest first; peak 7 of 8".
+  Line 21, the result sentence: "After 5 steps both tables send every address the same way, no address took a
+  third path, and a second plan is empty." Line 23, the disclaimer: "The switch table format is invented, and the
+  input is this repo's own text files, not real ip route output." Last line: "more: reconcile cases/two-uplinks".
+  Timing, from docs/evidence/timings.txt section 4 (a clean clone of fd813fd; only DECISIONS.md, README.md,
+  docs/BUILD_PLAN.md and docs/evidence/timings.txt changed between fd813fd and 9b8f0b7, by git diff --stat):
+  first, compiling run 2.636 s (under 2 minutes); median of the three runs after it 0.385 s (at most 30 s, and
+  under 120 s); java Hello.java baseline median 0.601 s.
+
+Criterion 3. PASS.
+  target\demo-classes\routes\Main.class LastWriteTimeUtc 2026-11-24T22:45:15.3452436Z after the first run, and the
+  same after a second .\demo.cmd (960 MB before, exit 0). The two outputs have the same SHA-256.
+  bash ./demo.sh in Git Bash (962 MB before): exit 0, 24 lines; cmp against the .\demo.cmd output found no
+  difference once carriage returns were removed, and none before that either.
+
+Criterion 4. PASS.
+  git status --porcelain in the clone after the demo runs: no output. Again after every run of this step in the
+  clone (criteria 2, 3, 5, 14, 15, 17, 19, 25 and 28): no output.
+
+Criterion 5. PASS.
+  .\demo.cmd reconcile cases\table-too-small (955 MB before): exit 1, ends with
+  "plan refused: needs 3 entries at its peak; the table holds 2".
+  .\demo.cmd reconcile cases\no-such-case (946 MB before): exit 2, "cases/no-such-case/kernel.txt: no such file".
+  .\demo.cmd reconcile src\test\resources\bad\host-bits-set (931 MB before): exit 2,
+  "src/test/resources/bad/host-bits-set/kernel.txt line 3: host bits set in 10.0.0.1/24; the nearest valid prefix
+  is 10.0.0.0/24".
+
+Criterion 6. PASS.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" -Dtest=CaseFactoryTest test (1845 MB before): exit 0, BUILD SUCCESS,
+  "Tests run: 110, Failures: 0, Errors: 0, Skipped: 0". The class is a @TestFactory over the 16 folders under
+  cases/, one dynamic test per range, prefix, step, peak and refused line, plus one test per case that the tool
+  produces no other line and keeps the file's order.
+
+Criterion 7. PASS.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" -Dtest=TrieAgainstLinearScanTest test (1873 MB before): exit 0, 2 tests,
+  0 failures. Printed: "TrieAgainstLinearScanTest: no disagreement found in 200 seeded runs, all 200 of them used
+  randomness; the committed cases are checked apart from these".
+
+Criterion 8. PASS.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" -Dtest=ExhaustiveUniverseTest test (1871 MB before): exit 0, 2 tests,
+  0 failures. Printed, one line per universe:
+  "ExhaustiveUniverseTest 10.20.0.0/20: no violation found in 100 seeded runs, all 100 of them used randomness,
+  4096 addresses each; 100 runs had a disagreement and 83 deleted prefixes of two or more lengths; the
+  deletes-first and shortest-first orders took a third path in 81 and 48 runs, at the steps the step check named"
+  "ExhaustiveUniverseTest 192.0.0.0/20: no violation found in 100 seeded runs, all 100 of them used randomness,
+  4096 addresses each; 100 runs had a disagreement and 74 deleted prefixes of two or more lengths; the
+  deletes-first and shortest-first orders took a third path in 68 and 56 runs, at the steps the step check named"
+  Read in the source: TablePairs gives each side 1 to 12 prefixes inside the universe and a default route one time
+  in four; the test checks all 4,096 addresses for the range union, for old or new answer at every plan step, and
+  for agreement after the plan.
+
+Criterion 9. PASS.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" -Dtest=StepCheckTest test (1871 MB before): exit 0, BUILD SUCCESS,
+  "Tests run: 20, Failures: 0, Errors: 0, Skipped: 0". The real plan gives no violation on each of the 16 cases.
+  DeletesFirstPlanner on split-into-halves: violations at step 1 (10.7.0.0, 10.7.0.127, 10.7.0.128, 10.7.0.255) and
+  step 2 (10.7.0.128, 10.7.0.255), each seen as via 192.0.2.1 eth1. ShortestFirstPlanner on nested-adds: step 1 at
+  10.8.0.0 and 10.8.255.255, each seen as via 192.0.2.2 eth2. The test asserts these step and address lists.
+
+Criterion 10. PASS.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" -Dtest=ConvergenceTest test (1922 MB before): exit 0, 17 tests, 0 failures:
+  the 15 cases whose plan is not refused and the two universes. Printed: "ConvergenceTest 10.20.0.0/20: no violation
+  found in 100 seeded runs, all 100 of them used randomness" and the same for 192.0.0.0/20.
+
+Criterion 11. PASS.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" -Dtest=UnsignedOrderTest test (1916 MB before): exit 0, 3 tests, 0 failures.
+  Read in the source: 10.0.0.0/8 sorts before 198.51.100.0/24; no address after the last for default, 128.0.0.0/1,
+  255.255.255.0/24 and 255.255.255.255/32; /32 host routes at 0.0.0.0 and 255.255.255.255; an equal-cost set in
+  reversed order equals the sorted one; the probes include 127.255.255.255 and 128.0.0.0.
+
+Criterion 12. PASS.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" "-Dtest=RefusalCaseTest,*ReaderTest" test (1911 MB before): exit 0,
+  "Tests run: 59, Failures: 0, Errors: 0, Skipped: 0": RefusalCaseTest 51, KernelRouteReaderTest 4,
+  TableReaderTest 4. 51 folders under src/test/resources/bad/ (the test asserts at least 20), among them
+  host-bits-set, prohibit-route, local-route, connected-route, ipv6-prefix and same-prefix-same-metric. The reader
+  tests make their whole-file cases (over 1 MB, a symbolic link or a folder, no content line, a missing file) under
+  target/reader-tests.
+
+Criterion 13. PASS.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" -Dtest=DeterminismRulesTest test (1895 MB before): exit 0, 2 tests,
+  0 failures.
+
+Criterion 14. PASS.
+  .\demo.cmd counts in the clone (919 MB before): exit 0. Its output equals docs/NUMBERS.md once carriage returns
+  are removed (diff printed nothing). It holds "Java lines (non-blank, non-comment, src/main, src/test and tools):
+  2800 in 64 files (cap 3000)", "Drill headroom: 200 lines held back for Alex's drills" and "Build limit: 2800 lines
+  (cap less drill headroom)", longest line 120 characters (limit 120), largest class 110 lines (limit 200).
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" -Dtest=StructureTest test (1890 MB before): exit 0, 1 test, 0 failures.
+  The count is at the build limit, with no line to spare.
+
+Criterion 15. PASS.
+  .\demo.cmd sample in the clone (914 MB before): exit 0, 21 lines: the 19-line block, a blank line and the result
+  sentence. The block equals the README lines between the sample markers (diff printed nothing), its widest line
+  is 94 characters, and the result sentence is a README line of its own.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" "-Dtest=ReadmeBlocksTest,ReadmeFirstScreenTest,GridPrinterTest" test
+  (1890 MB before): exit 0, "Tests run: 12, Failures: 0, Errors: 0, Skipped: 0".
+  An awk count gives 36 lines above the first "## " heading (limit 38); the first sentence has 22 words.
+
+Criterion 16. PASS.
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" "-Dtest=Ascii*Test" test (1919 MB before): exit 0, 3 tests, 0 failures
+  (AsciiOutputTest 1, AsciiSourceTest 2).
+  .\mvnw.cmd -B "-DargLine=-Xmx512m" -Dtest=FixturePathCaseTest test (1912 MB before): exit 0, 2 tests, 0 failures.
+
+Criterion 17. PASS.
+  Git Bash, in the fresh clone (916 MB before): bash ./mvnw -B "-DargLine=-Xmx512m" verify exit 0, BUILD SUCCESS,
+  "Tests run: 261, Failures: 0, Errors: 0, Skipped: 1", Maven total time 10.398 s. bash ./demo.sh exit 0.
+
+Criterion 18. PASS. In the clone:
+  git ls-files -s mvnw demo.sh: 100755 for both.
+  git ls-files --eol mvnw demo.sh cases: 51 files, every one i/lf w/lf.
+  git ls-files --eol demo.cmd mvnw.cmd: "i/lf w/crlf attr/text eol=crlf" for both.
+
+Criterion 19. PASS.
+  Five runs in a row of .\mvnw.cmd -B "-DargLine=-Xmx512m" verify in the clone, warm cache:
+    run  free memory before  exit  wall
+    1    1016 MB             0     10.7 s
+    2    1235 MB             0     10.1 s
+    3    1610 MB             0      9.9 s
+    4    1753 MB             0     10.0 s
+    5    1897 MB             0     10.3 s
+  each "Tests run: 261, Failures: 0, Errors: 0, Skipped: 1" and BUILD SUCCESS.
+  Cold cache: C:\scratch\route-reconcile-cold-repo held 0 items before
+  .\mvnw.cmd -B "-Dmaven.repo.local=C:\scratch\route-reconcile-cold-repo" "-DargLine=-Xmx512m" verify
+  (1930 MB before): exit 0, BUILD SUCCESS, the same test line, Maven total time 24.623 s, wall 27.3 s,
+  193 "Downloaded from" lines, all from central at https://repo.maven.apache.org. The folder was deleted afterwards.
+  docs/evidence/timings.txt holds the free memory before each of the DevOps step's runs and the demo timing
+  protocol figures (its sections 1 to 4 and 7).
+
+Criterion 20. PASS.
+  Git Bash, the dash grep of criterion 20 over the repo, .git and target left out: printed nothing (exit 1). The
+  same pattern found all three test lines in a scratch folder outside the repo (an em dash, an en dash and a Java
+  escape), so it does match what it is meant to.
+
+Criterion 21. PASS.
+  Git Bash, the company-name grep of criterion 21 over every file, DECISIONS.md included: printed nothing (exit 1).
+  git log --format=%B piped to the same grep: printed nothing (exit 1).
+
+Criterion 22. PASS.
+  Git Bash, the wording grep of criterion 22 over every file except DECISIONS.md: printed nothing (exit 1).
+  The second wording grep over README.md, docs and cases: printed nothing (exit 1).
+
+Criterion 23. PASS.
+  git ls-files "*.py" "*.js" "*.ts" "package.json" "requirements*.txt" "CHEAT_SHEET.md": printed nothing.
+  grep -c "<dependency>" pom.xml: 1. grep "<name>" pom.xml: "<name>Route Reconcile</name>".
+
+Criterion 24. PASS.
+  The reflection grep of criterion 24 over src: printed nothing (exit 1).
+  grep -c preflight demo.cmd demo.sh: "demo.cmd:0" and "demo.sh:0".
+
+Criterion 25. PASS.
+  java tools\JavaCheck.java in the clone (1963 MB before): exit 0, no output.
+  LICENSE, docs/MODEL.md, docs/FORMAT.md, docs/ASSUMPTIONS.md, docs/NUMBERS.md, cases/NOTES.md and
+  .github/workflows/ci.yml exist.
+  git ls-tree --name-only HEAD: 16 entries, the same as the list in spec section 4: .gitattributes .github
+  .gitignore .mvn DECISIONS.md LICENSE README.md cases demo.cmd demo.sh docs mvnw mvnw.cmd pom.xml src tools.
+  DECISIONS.md holds the line count at the checkpoint (C1 and C2: 2320), the oracle step record (O1 and O2) and a
+  "## Security review" section (S1 and S2). The disagreement log has no heading of its own: the oracle-case
+  comparisons are recorded in M5, M6, M7 and T1, each saying no mismatch arose and no case file changed, and
+  git log --oneline -- cases lists only ffd6576.
+
+Criterion 26. PASS.
+  Starting commit: 9b8f0b7.
+  git log -S"## Security review" --reverse --format=%h -- DECISIONS.md printed one hash: 2604bc8
+  ("docs: security review findings").
+  git merge-base --is-ancestor 2604bc8 9b8f0b7: exit 0.
+
+Criterion 27. PASS.
+  The cheat sheet exists in the vault at 35-job-targeted-projects/cheat-sheets/route-reconcile.md, with the vault
+  frontmatter, the H1 "# Route Reconcile: Cheat Sheet" and "Last updated: 2026-11-24". The Git Bash loop of
+  criterion 27 over the ten headings printed nothing; the file has 10 "## " headings.
+
+Criterion 28. CUT.
+  Cut item 1 of spec section 17, recorded in DECISIONS.md C1 and C2: the checkpoint count was 2320, over 1,800, so
+  probe was not built. .\demo.cmd probe cases\two-uplinks 10.0.1.0 in the clone (914 MB before) printed
+  "usage: [demo] | reconcile <case-dir> | sample | counts" and exited 2.
+
+
+Points no criterion covers, as found in this step:
+  - The count is 2800 of the 2800 build limit, so no Java line is left for a fix outside the drills.
+  - The whole cut order of spec section 17 was applied (DECISIONS.md C1 and C2). Behaviours C2 lists as checked by
+    no test after cut item 4 stay unchecked.
+  - The README timings are copied from docs/evidence/timings.txt by hand; no test compares them with it.
+  - Left open in DECISIONS.md: S2 item 6 (LineCounterTest writes under the system temp folder), S2 item 7 (the
+    workflow's actions are not pinned to commit hashes) and honesty finding 4 under F1 (the Linux runner label).
+  - The workflow file has not been run.
+
+Final check: with this file written (before this paragraph was added), .\mvnw.cmd -B "-DargLine=-Xmx512m" verify in
+the repo (1694 MB before): exit 0, BUILD SUCCESS, "Tests run: 261, Failures: 0, Errors: 0, Skipped: 1".
