@@ -1,0 +1,2 @@
+# test-only malformed input
+broadcast 10.0.0.255/32

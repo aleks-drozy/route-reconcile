@@ -1,0 +1,1 @@
+kernel.txt 2 a connected route, with dev and no via, is not read

@@ -1,0 +1,1 @@
+kernel.txt 4 same prefix and metric as line 2: 0.0.0.0/0 metric 0

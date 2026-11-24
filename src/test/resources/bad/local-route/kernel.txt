@@ -1,0 +1,2 @@
+# test-only malformed input
+local 10.0.0.1/32

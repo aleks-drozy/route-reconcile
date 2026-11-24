@@ -1,0 +1,1 @@
+table.txt 2 the first line that is not a comment or blank must be capacity N, not 0.0.0.0/0

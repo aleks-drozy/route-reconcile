@@ -3,7 +3,7 @@
 Printed by the `counts` command of `demo.cmd` and `demo.sh`. ReadmeBlocksTest fails the build when this file differs.
 
 ```text
-Java lines (non-blank, non-comment, src/main, src/test and tools): 2424 in 56 files (cap 3000)
+Java lines (non-blank, non-comment, src/main, src/test and tools): 2781 in 64 files (cap 3000)
 Drill headroom: 200 lines held back for Alex's drills
 Build limit: 2800 lines (cap less drill headroom)
 Longest line: 120 characters at src/main/java/routes/report/CaseRun.java:68 (limit 120)

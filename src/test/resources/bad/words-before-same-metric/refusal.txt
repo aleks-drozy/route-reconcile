@@ -1,0 +1,1 @@
+kernel.txt 3 unexpected word scope

@@ -1,0 +1,1 @@
+kernel.txt 2 a device name is 1 to 15 letters

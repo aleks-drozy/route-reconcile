@@ -1,0 +1,1 @@
+kernel.txt 2 duplicate next hop via 192.0.2.1 dev eth1

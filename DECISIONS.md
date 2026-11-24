@@ -802,3 +802,103 @@ Non-obvious calls made while building this repo, with the date, written by the A
   8 tests, 0 failures. `.\mvnw.cmd -B verify`: BUILD SUCCESS, 197 tests, 0 failures, 0 errors, 1 skipped. Free memory
   was read before every Maven and demo run of this step and was never below 880 MB, against the 300 MB floor of
   R3-D37, so no run waited. Every reading is in `C:\scratch\route-reconcile-memory.log`.
+
+## Test engineer
+
+### T1. Exhaustive universes, seeded pairs, naive planners, linear scan and refusal folders (2026-11-24)
+
+- Plan step 6, run by a test engineer who wrote no module of this repo, from spec sections 5.2 to 5.4, 9 (criteria 6
+  to 12), 11 and 17, the "Not in this plan" list of `docs/BUILD_PLAN.md` and C2. No file under `src/main` and no file
+  under `cases/` was changed.
+- New test-only classes: `LinearScan`, `TablePairs`, `DeletesFirstPlanner`, `ShortestFirstPlanner`. New tests:
+  `ExhaustiveUniverseTest`, `TrieAgainstLinearScanTest`, `UnsignedOrderTest`, `RefusalCaseTest`. Changed:
+  `StepCheckTest` (the two naive-planner contrasts), `ConvergenceTest` (the universe pairs) and `FixturePathCaseTest`
+  (`src/test/resources/bad` joins its list of fixed paths, on an existing line). New data: 51 folders under
+  `src/test/resources/bad/`.
+- `CaseFactoryTest` was not changed. It already runs over every folder in `cases/`, with one dynamic test per
+  expected line (the tool produces it) and one test that the produced lines equal the expected lines in order (no
+  other line is produced): 110 dynamic tests over the 16 cases. It passed in this step's runs.
+- The naive planners take the real plan's operations and only reorder them, with a stable sort, so a contrast differs
+  from the real plan in order alone. `DeletesFirstPlanner` moves every delete to the front; `ShortestFirstPlanner`
+  runs the adds and changes shortest first and keeps the deletes last.
+- `StepCheckTest` contrasts. The expected violations were worked out by hand from the two case folders and
+  `docs/MODEL.md` 6.2 and 7.4 before the first run: deletes first on `split-into-halves` gives step 1 at 10.7.0.0,
+  10.7.0.127, 10.7.0.128 and 10.7.0.255 and step 2 at 10.7.0.128 and 10.7.0.255, each seen as `via 192.0.2.1 eth1`
+  (the default route); shortest first on `nested-adds` gives step 1 at 10.8.0.0 and 10.8.255.255, seen as
+  `via 192.0.2.2 eth2` (the /8's router). Both match the tool.
+- `TablePairs`: a pool of 16 prefixes of length /20 to /32 inside the universe; each side takes 1 to 12 of them and,
+  one time in four, a default route; five answers (drop, trap, forward via 192.0.2.1 eth1, via 192.0.2.2 eth2, and
+  both); a prefix on both sides keeps the kernel's answer half the time. Capacity 100, so every plan fits.
+- `ExhaustiveUniverseTest`: 10.20.0.0/20 (seed 21) and 192.0.0.0/20 (seed 22), 100 pairs each. All 4,096 addresses
+  are looked up through `ForwardingTable` directly, not through the probes. (1) Each address differs exactly when a
+  reported range holds it; the ranges are in order and apart; and their sizes add up to the differing addresses in
+  the universe plus 2^32 less 4,096 when the answers at 0.0.0.0 differ, else nothing, since outside the universe only
+  a default route can match. (2) After every step of the real plan, every address has its old or its new answer.
+  (3) After the plan, every address has its new answer. Added beyond criterion 8: for the same operations in the
+  two naive orders, the steps where some address takes a third path, found address by address, must equal the steps
+  `Planner.check` names through the probes, which checks the probe argument of `docs/MODEL.md` 6.2 at every step.
+  The test also fails if its pairs are too tame (no naive violation of either kind, 50 or fewer runs with a range, or
+  no run that deletes prefixes of two lengths). Printed by the verify run: "10.20.0.0/20: no violation found in 100
+  seeded runs, all 100 of them used randomness, 4096 addresses each; 100 runs had a disagreement and 83 deleted
+  prefixes of two or more lengths; the deletes-first and shortest-first orders took a third path in 81 and 48 runs,
+  at the steps the step check named", and for 192.0.0.0/20 the same with 100, 74, 68 and 56.
+- `ConvergenceTest`: 100 pairs in each universe (seeds 31 and 32), no pairs outside them (cut item 2). Printed: "no
+  violation found in 100 seeded runs, all 100 of them used randomness" for each universe.
+- `TrieAgainstLinearScanTest`: `LinearScan` applies RFC 1812 s5.2.4.3 rules 1 and 2 to a list. The trie is compared
+  on every probe of both sides of all 16 cases, and in 200 seeded runs (seed 7) of 24 operations each: a put two
+  times in three, else a remove (its return value compared too), on prefixes cut from two random addresses,
+  127.255.255.255 and 255.255.255.255, with one length in four /0 or /32. After each operation the size and the
+  longest match on the probes of every stored prefix and the touched one are compared. Printed: "no disagreement
+  found in 200 seeded runs, all 200 of them used randomness, 72330 lookups compared".
+- `UnsignedOrderTest`: addresses and prefixes sorted across 128.0.0.0; a three-hop set handed over in reverse order
+  equal to the same set and written by unsigned address, then device in ASCII order; no address after the last for
+  `default`, 128.0.0.0/1, 255.255.255.0/24 and 255.255.255.255/32; /32 host routes at 0.0.0.0 and 255.255.255.255
+  (probes and lookups); the probe set and the ranges at the split between 127.255.255.255 and 128.0.0.0. The tie
+  order of plan steps in unsigned order is left to the `step` lines of `low-and-high` in `CaseFactoryTest` (a plan
+  check here was dropped for size).
+- `RefusalCaseTest` and the `bad/` folders. Each folder's `refusal.txt` gives file, line and message text; the test
+  checks those, checks that the other file reads with no refusal, and checks line 1 of both inputs. Files and line
+  numbers were worked out from `docs/FORMAT.md` and `docs/ASSUMPTIONS.md` entry 14; the message texts are the
+  readers' wording as M4 lists it. The 51 folders: `host-bits-set` and `prohibit-route` (the two fixed names);
+  `local-route`, `broadcast-route`, `multicast-route`, `throw-route`, `nat-route`, `unicast-word`, `connected-route`;
+  `ipv6-prefix`, `ipv6-gateway`, `missing-length`, `bad-length`, `leading-zero`, `gateway-leading-zero`,
+  `table-host-bits-set`; `proto-word`, `scope-word`, `src-word`, `table-word`, `weight-word`, `metric-twice`,
+  `blackhole-with-via`, `extra-word`, `metric-in-table`; `duplicate-next-hop`, `table-duplicate-next-hop`,
+  `single-nexthop`, `no-next-hop`, `forward-no-next-hop`, `missing-action`, `unknown-action`, `metric-too-large`,
+  `long-device-name`; `same-prefix-same-metric`, `default-same-metric` (`default` against `0.0.0.0/0`, both at the
+  metric 0 of an omitted `metric`); `missing-capacity`, `second-capacity`, `capacity-zero`, `capacity-too-large`,
+  `duplicate-prefix`, `over-capacity`; `double-space`, `long-line` (401 characters), `empty-kernel`, `empty-table`;
+  and five for the order of entry 14: `spacing-before-words` (a spacing fault on line 3 is reported before a word
+  fault on line 2), `character-before-empty-file` (a tab in a file of comments is reported on its line, not as an
+  empty file), `words-before-same-metric`, `words-before-capacity` and `repeat-before-capacity`. A tab and a long
+  line can be committed because `AsciiSourceTest` refuses only bytes at or above 128. The refusals no committed file
+  can show (over 1 MB, a symbolic link, not a regular file, malformed UTF-8, a lone CR) stay in the reader tests.
+- Disagreements with the oracle files or the model documents: none. Every new test passed on its first run against
+  the committed code and cases, so nothing is left for the manager to settle.
+- Faults were planted in four rounds in the working files of `src/main`, after a copy of each file was saved outside
+  the repo (`C:\scratch\route-reconcile-te\orig`), and each round was undone by copying the saved file back; after
+  the last round `git diff --quiet -- src/main` passed and the SHA-256 of each of the five files, carriage
+  returns removed, equals that of `git show HEAD:<file>`. (A) Deletes sorted longest first: caught only by
+  `ExhaustiveUniverseTest` (run 3 in both universes); no committed case reaches it. A trie walk stopping one level
+  short: both `TrieAgainstLinearScanTest` tests and `CaseFactoryTest` (`host-routes`). No same-prefix, same-metric
+  check in the kernel reader: `RefusalCaseTest` (`same-prefix-same-metric`, `default-same-metric`). (B) A signed
+  address compare: all three `UnsignedOrderTest` tests, both universes and 7 `CaseFactoryTest` lines. (C) No
+  after-last probe: both universes (range check), two `UnsignedOrderTest` tests and 26 `CaseFactoryTest` lines. (D) A
+  step check that never reports: both `StepCheckTest` contrasts and the naive-order check in both universes.
+- Line budget: 2424 counted lines before (the M8 figure; an awk copy of the `LineCounter` rule gave the same at the
+  start of this step) and 2781 after (`.\demo.cmd counts`), so this step used 357 against its allocation of about
+  300, 57 over: `ExhaustiveUniverseTest` 79, `UnsignedOrderTest` 61, `TrieAgainstLinearScanTest` 56,
+  `RefusalCaseTest` 46, `TablePairs` 44, `LinearScan` 16, the two planners 10 and 11, and 21 and 13 more in
+  `StepCheckTest` and `ConvergenceTest`. The first green version used 411; it was cut by merging helpers, dropping
+  imports, and removing a next-hop sort check, a hash-code check and a plan-order check that other tests cover. 19
+  lines remain under the build limit of 2,800, against the reviews' and fixer's allocation of about 80. Beyond the
+  criteria and first in line if lines are needed: the naive-order check in `ExhaustiveUniverseTest` (about 10
+  lines) and the lookup count in `TrieAgainstLinearScanTest` (2). Reported to the manager.
+- `docs/NUMBERS.md` was updated with an editor from `.\demo.cmd counts`: only the counts line changed (2781 lines in
+  64 files); the case table is the same.
+- `.\mvnw.cmd -B "-Dtest=RefusalCaseTest,UnsignedOrderTest,StepCheckTest,TrieAgainstLinearScanTest,ConvergenceTest,ExhaustiveUniverseTest,CaseFactoryTest" test`:
+  203 tests, 0 failures. `.\mvnw.cmd -B verify`: BUILD SUCCESS, 259 tests, 0 failures, 0 errors, 1 skipped
+  (`ProhibitRouteTest`). Every Maven run was offline (`-o`) with `MAVEN_OPTS` `-Xmx512m` and `"-DargLine=-Xmx512m"`,
+  one at a time. The final verify ran after this entry was written. Free memory was read before every Maven and demo
+  run of this step: 819, 984, 1052, 1335, 1538, 1586, 1619 and 1676 MB, against the 300 MB floor of R3-D37, so no run waited. Every reading is in
+  `C:\scratch\route-reconcile-memory.log`.

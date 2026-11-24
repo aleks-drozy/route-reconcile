@@ -1,0 +1,1 @@
+table.txt 3 expected via but found metric

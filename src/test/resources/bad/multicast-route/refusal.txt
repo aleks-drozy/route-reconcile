@@ -1,0 +1,1 @@
+kernel.txt 2 route type multicast is not read

@@ -1,0 +1,2 @@
+# test-only malformed input
+#	only a comment

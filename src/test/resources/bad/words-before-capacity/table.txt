@@ -1,0 +1,4 @@
+# test-only malformed input
+capacity 1
+10.1.0.0/16 drop
+10.2.0.0/16 reject

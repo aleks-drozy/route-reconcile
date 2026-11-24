@@ -1,0 +1,4 @@
+# test-only malformed input
+default via 192.0.2.1 dev eth1
+# both routes have metric 0, the format default
+unreachable 0.0.0.0/0

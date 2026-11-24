@@ -19,7 +19,7 @@ class FixturePathCaseTest {
     /** Paths the code and the tests open by a fixed name. A change that opens another adds it here. */
     private static final List<String> FIXED_PATHS = List.of("cases", "cases/two-uplinks/kernel.txt",
             "cases/two-uplinks/table.txt", "cases/table-too-small", "src", "src/main/java", "tools", "README.md",
-            "docs/NUMBERS.md", ".github/workflows/ci.yml", "mvnw");
+            "docs/NUMBERS.md", ".github/workflows/ci.yml", "mvnw", "src/test/resources/bad");
 
     @Test
     void everyFixedPathIsSpelledAsOnDiskAndAWrongCaseOrAMissingFileIsReported() {

@@ -1,0 +1,1 @@
+table.txt 3 host bits set in 10.1.0.1/16; the nearest valid prefix is 10.1.0.0/16

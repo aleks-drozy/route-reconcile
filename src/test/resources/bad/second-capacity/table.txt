@@ -1,0 +1,4 @@
+# test-only malformed input
+capacity 4
+0.0.0.0/0 drop
+capacity 8

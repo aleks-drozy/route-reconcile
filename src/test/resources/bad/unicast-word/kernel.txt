@@ -1,0 +1,2 @@
+# test-only malformed input
+unicast 10.1.0.0/16 via 192.0.2.1 dev eth1
