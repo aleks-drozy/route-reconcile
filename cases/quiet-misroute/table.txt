@@ -1,0 +1,2 @@
+capacity 4
+10.2.0.0/24 forward via 192.0.2.1 dev eth1

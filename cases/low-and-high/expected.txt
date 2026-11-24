@@ -1,0 +1,13 @@
+range 10.11.0.0 10.11.0.255 kernel forward via 192.0.2.1 dev eth1 table none
+range 10.11.1.0 10.11.1.127 kernel none table forward via 192.0.2.4 dev eth4
+range 198.51.100.0 198.51.100.255 kernel forward via 192.0.2.2 dev eth2 table forward via 192.0.2.4 dev eth4
+range 203.0.113.128 203.0.113.255 kernel forward via 192.0.2.3 dev eth3 table forward via 192.0.2.4 dev eth4
+prefix 10.11.0.0/24 MISSING
+prefix 10.11.1.0/25 EXTRA
+prefix 198.51.100.0/24 DIFFERENT
+prefix 203.0.113.128/25 EXTRA
+step 1 ADD 10.11.0.0/24 forward via 192.0.2.1 dev eth1
+step 2 CHANGE 198.51.100.0/24 forward via 192.0.2.2 dev eth2
+step 3 DELETE 10.11.1.0/25
+step 4 DELETE 203.0.113.128/25
+peak 5 capacity 6

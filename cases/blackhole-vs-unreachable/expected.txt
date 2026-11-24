@@ -1,0 +1,7 @@
+range 10.6.1.0 10.6.1.255 kernel drop table trap
+range 10.6.2.0 10.6.2.255 kernel trap table drop
+prefix 10.6.1.0/24 DIFFERENT
+prefix 10.6.2.0/24 DIFFERENT
+step 1 CHANGE 10.6.1.0/24 drop
+step 2 CHANGE 10.6.2.0/24 trap
+peak 2 capacity 4

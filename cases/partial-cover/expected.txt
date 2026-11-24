@@ -1,0 +1,6 @@
+range 10.13.1.0 10.13.3.255 kernel forward via 192.0.2.3 dev eth3 table forward via 192.0.2.4 dev eth4
+prefix 10.13.0.0/22 DIFFERENT
+prefix 10.13.0.0/24 EXTRA
+step 1 CHANGE 10.13.0.0/22 forward via 192.0.2.3 dev eth3
+step 2 DELETE 10.13.0.0/24
+peak 2 capacity 4

@@ -1,0 +1,4 @@
+# story: the kernel now splits a /24 into its two /25 halves on the same router, and the default leads to a different router
+default via 192.0.2.1 dev eth1
+10.7.0.0/25 via 192.0.2.2 dev eth2
+10.7.0.128/25 via 192.0.2.2 dev eth2

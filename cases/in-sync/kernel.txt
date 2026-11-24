@@ -1,0 +1,6 @@
+# story: the switch table already holds every kernel route with the same answer
+default via 192.0.2.1 dev eth1
+10.1.0.0/16 via 192.0.2.2 dev eth2
+blackhole 10.1.255.0/24
+198.51.100.0/24 nexthop via 192.0.2.3 dev eth3 nexthop via 192.0.2.4 dev eth4
+unreachable 203.0.113.0/24

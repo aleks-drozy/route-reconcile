@@ -1,0 +1,2 @@
+capacity 1
+default forward via 192.0.2.2 dev eth2

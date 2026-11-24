@@ -1,0 +1,5 @@
+range 10.9.1.0 10.9.1.255 kernel forward via 192.0.2.2 dev eth2 table forward via 192.0.2.1 dev eth1
+range 10.9.2.0 10.9.2.255 kernel forward via 192.0.2.1 dev eth1 table forward via 192.0.2.3 dev eth3
+prefix 10.9.1.0/24 MISSING
+prefix 10.9.2.0/24 EXTRA
+refused peak 3 capacity 2

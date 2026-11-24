@@ -1,0 +1,4 @@
+# story: routes in 10.0.0.0/8 and in two documentation blocks differ, so every sorted list mixes low and high addresses
+203.0.113.0/24 via 192.0.2.3 dev eth3
+198.51.100.0/24 via 192.0.2.2 dev eth2
+10.11.0.0/24 via 192.0.2.1 dev eth1

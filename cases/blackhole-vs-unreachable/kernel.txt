@@ -1,0 +1,3 @@
+# story: a blackhole went into the table as a trap and an unreachable went in as a drop
+blackhole 10.6.1.0/24
+unreachable 10.6.2.0/24

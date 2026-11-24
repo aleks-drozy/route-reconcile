@@ -1,0 +1,16 @@
+range 10.0.1.0 10.0.1.255 kernel forward via 192.0.2.4 dev eth4 table forward via 192.0.2.3 dev eth3
+range 10.0.2.0 10.0.2.127 kernel drop table forward via 192.0.2.1 dev eth1 via 192.0.2.2 dev eth2
+range 10.0.3.0 10.0.3.255 kernel forward via 192.0.2.3 dev eth3 via 192.0.2.4 dev eth4 table forward via 192.0.2.4 dev eth4
+range 10.0.4.0 10.0.7.255 kernel trap table drop
+range 10.0.8.0 10.0.8.255 kernel forward via 192.0.2.1 dev eth1 via 192.0.2.2 dev eth2 table forward via 192.0.2.4 dev eth4
+prefix 10.0.1.0/24 MISSING
+prefix 10.0.2.0/25 MISSING
+prefix 10.0.3.0/24 DIFFERENT
+prefix 10.0.4.0/22 DIFFERENT
+prefix 10.0.8.0/24 EXTRA
+step 1 ADD 10.0.2.0/25 drop
+step 2 ADD 10.0.1.0/24 forward via 192.0.2.4 dev eth4
+step 3 CHANGE 10.0.3.0/24 forward via 192.0.2.3 dev eth3 via 192.0.2.4 dev eth4
+step 4 CHANGE 10.0.4.0/22 trap
+step 5 DELETE 10.0.8.0/24
+peak 7 capacity 8

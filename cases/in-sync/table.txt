@@ -1,0 +1,6 @@
+capacity 8
+0.0.0.0/0 forward via 192.0.2.1 dev eth1
+10.1.0.0/16 forward via 192.0.2.2 dev eth2
+10.1.255.0/24 drop
+198.51.100.0/24 forward via 192.0.2.3 dev eth3 via 192.0.2.4 dev eth4
+203.0.113.0/24 trap

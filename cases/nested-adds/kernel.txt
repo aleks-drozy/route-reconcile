@@ -1,0 +1,4 @@
+# story: the kernel gained a /8 and a /16 nested in it, on two separate routers, while the table holds only the default
+default via 192.0.2.1 dev eth1
+10.0.0.0/8 via 192.0.2.2 dev eth2
+10.8.0.0/16 via 192.0.2.3 dev eth3

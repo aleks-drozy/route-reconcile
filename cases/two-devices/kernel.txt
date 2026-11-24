@@ -1,0 +1,2 @@
+# story: one router is reached over two links, and the table kept only the link on eth2
+10.14.0.0/16 nexthop via 192.0.2.5 dev eth2 nexthop via 192.0.2.5 dev eth1

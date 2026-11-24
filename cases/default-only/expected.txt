@@ -1,0 +1,4 @@
+range 0.0.0.0 255.255.255.255 kernel forward via 192.0.2.1 dev eth1 table forward via 192.0.2.2 dev eth2
+prefix 0.0.0.0/0 DIFFERENT
+step 1 CHANGE 0.0.0.0/0 forward via 192.0.2.1 dev eth1
+peak 1 capacity 1

@@ -1,0 +1,2 @@
+# story: a leftover /25 in the table forwards its addresses just as the covering /24 does
+10.3.0.0/24 via 192.0.2.1 dev eth1

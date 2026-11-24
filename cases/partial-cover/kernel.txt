@@ -1,0 +1,2 @@
+# story: a /22 points at the wrong router in the table, except where a leftover /24 happens to agree with the kernel
+10.13.0.0/22 via 192.0.2.3 dev eth3

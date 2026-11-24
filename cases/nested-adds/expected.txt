@@ -1,0 +1,8 @@
+range 10.0.0.0 10.7.255.255 kernel forward via 192.0.2.2 dev eth2 table forward via 192.0.2.1 dev eth1
+range 10.8.0.0 10.8.255.255 kernel forward via 192.0.2.3 dev eth3 table forward via 192.0.2.1 dev eth1
+range 10.9.0.0 10.255.255.255 kernel forward via 192.0.2.2 dev eth2 table forward via 192.0.2.1 dev eth1
+prefix 10.0.0.0/8 MISSING
+prefix 10.8.0.0/16 MISSING
+step 1 ADD 10.8.0.0/16 forward via 192.0.2.3 dev eth3
+step 2 ADD 10.0.0.0/8 forward via 192.0.2.2 dev eth2
+peak 3 capacity 4

@@ -1,0 +1,7 @@
+# story: two uplinks share the default, and the table has fallen behind the kernel in five places inside 10.0.0.0/16
+default nexthop via 192.0.2.1 dev eth1 nexthop via 192.0.2.2 dev eth2
+10.0.0.0/23 via 192.0.2.3 dev eth3
+10.0.1.0/24 via 192.0.2.4 dev eth4
+blackhole 10.0.2.0/25
+10.0.3.0/24 nexthop via 192.0.2.3 dev eth3 nexthop via 192.0.2.4 dev eth4
+unreachable 10.0.4.0/22

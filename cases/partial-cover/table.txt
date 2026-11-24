@@ -1,0 +1,3 @@
+capacity 4
+10.13.0.0/22 forward via 192.0.2.4 dev eth4
+10.13.0.0/24 forward via 192.0.2.3 dev eth3

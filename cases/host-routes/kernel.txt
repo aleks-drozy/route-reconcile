@@ -1,0 +1,4 @@
+# story: host routes sit on the first and last address of a /24, and the table lacks the last one
+10.10.0.0/24 via 192.0.2.1 dev eth1
+10.10.0.0/32 via 192.0.2.2 dev eth2
+10.10.0.255/32 via 192.0.2.3 dev eth3
