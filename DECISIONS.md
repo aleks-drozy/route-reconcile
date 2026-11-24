@@ -714,3 +714,91 @@ Non-obvious calls made while building this repo, with the date, written by the A
   BUILD SUCCESS, 193 tests, 0 failures, 0 errors, 1 skipped. Free memory was read before every Maven, demo and java
   run of this step; no reading was below the 300 MB floor of R3-D37, so no run waited. Every reading is in
   `C:\scratch\route-reconcile-memory.log`.
+
+### M8. Command line, sample, counts and the drift tests (2026-11-24)
+
+- Built from spec sections 3.1 item 5, 6 (rows `routes.Main` and `routes.report`), 9 (criteria 2 to 5, 14 to 16 and
+  25), 10.2, 12 and 17, with the checkpoint changes of C1 and C2: no `probe` (the usage line does not name it), no
+  per-prefix list in `reconcile`, and `MainTest` at one test per exit code. `Main` and `MainTest` are replaced. New in
+  `routes.report`: `CaseRun`, `SampleOutput` and `Numbers`. New tests: `AsciiOutputTest`, `FixturePathCaseTest`,
+  `ReadmeBlocksTest` and `ReadmeFirstScreenTest`. New files: `docs/NUMBERS.md`; `README.md` gains its first screen.
+- `CaseRun` is a helper record, not in the spec section 6 table: one case folder read (`kernel.txt` first, so the
+  first refusal ends the run) and worked through, with its desired table, switch table, ranges, prefix differences,
+  plan and the step check's violations. `Main`, `SampleOutput` and `Numbers` all use it, so the three print the same
+  figures. A refusal is thrown again with its file named from the folder as given (backslashes turned into forward
+  slashes, trailing slashes dropped), and `Main` prints it as `docs/FORMAT.md` section 4 says, with no line number for
+  line 0. Any character outside printable ASCII in a printed folder name or path is replaced by `?`, so the output
+  stays ASCII whatever folder name is given.
+- The result sentence is worked out on each run, not fixed text: the plan is applied, and the sentence of spec 10.2
+  is printed only when no range is left, the step check found no violation and a second plan is empty. Otherwise it
+  reads "After k steps the step check, the table after it or a second plan failed." No committed case reaches that
+  line. One step is written "1 step" (`quiet-misroute`, `default-only` and others).
+- `Main`: no arguments or `demo` prints `cases/two-uplinks` under the root from `routes.root` (default the current
+  folder), as `reconcile` would, then a blank line, the disclaimer (the spec 10.2 example, word for word) and `more:
+  reconcile cases/two-uplinks`. `reconcile <case-dir>` reads the folder from the current folder and prints the grid,
+  the plan and, when the plan fits, a blank line and the result sentence; a refused plan exits 1 with no result
+  sentence. `sample` prints the block, a blank line and the result sentence. `counts` prints `Numbers.page()`. Exit 2
+  for a usage error, a refusal, a path Windows cannot form (such as `cases\a*b`, printed as `reconcile: Illegal char
+  <*> at index 7: cases/a*b`) and a cases or `src` folder that cannot be read. Every line ends with a line feed only.
+  No command writes a file.
+- `Numbers.page()` is a Markdown page: a heading, one line naming the command and the drift test, the counts block
+  in a fence (`Counts.block` of the same root, so the scripts give the same page from any folder), and a table with
+  one row per folder under `cases/`: disagreement ranges, prefix differences, plan steps (or `refused`), step
+  violations (or `not checked`), peak and capacity. A symbolic link under `cases/` is not followed. For every case the
+  ranges, prefix differences, steps and the peak and capacity match the counts of `range`, `prefix` and `step` lines
+  and the `peak` or `refused` line of its `expected.txt` (a grep count in Git Bash, outside the repo); no mismatch, and
+  no case file was changed.
+- `docs/NUMBERS.md` was pasted from `.\demo.cmd counts` with an editor, as UTF-8. A PowerShell `Compare-Object` of the
+  printed lines and the file's lines gave 32 lines each and no difference.
+- `README.md`: only the spec 12 first screen. The block between the `sample` markers was pasted from `.\demo.cmd
+  sample`; the result sentence, the spec 12 disclaimer draft, the role line draft and the run line follow, then `## How
+  it works` with nothing under it yet (the docs step writes the text below the first screen). 36 lines sit above the
+  heading.
+- Tests, adapted from fund-report-preflight at `1517c72` (read with `git show`; that repo was not changed):
+  - `MainTest`: exit 0 (no arguments: the title, the plan line, the result sentence for 5 steps, the disclaimer and
+    the hint, and the whole output); exit 1 (`reconcile cases/table-too-small`: the output ends with the refused line
+    and both numbers, so no result sentence); exit 2 (a `kernel.txt` with host bits set, written under
+    `target/main-test/` and given with this system's separator: the folder printed with forward slashes, the file,
+    line 2 and the nearest valid prefix; and `cases/no-such-case`, the whole-file form with no line number). Its run
+    helper is shared with `AsciiOutputTest`.
+  - `AsciiOutputTest`: `demo`, `reconcile` on two cases, `sample`, `counts` and an unknown command, each with its exit
+    code and only ASCII printed; `sample` and `counts` print exactly `SampleOutput` and `Numbers.page()`, and the
+    unknown command the usage line.
+  - `FixturePathCaseTest`: the fixed paths (the two-uplinks inputs, `cases`, `src`, `tools`, `README.md`,
+    `docs/NUMBERS.md` and others) are spelled as on disk, letter case included, with a wrong case and a missing file
+    shown to be reported; every folder under `cases/` and under `src/test/resources/bad/` (none yet) has a name of
+    lower-case letters, digits and hyphens and holds its three files. The source's message used a phrase on the
+    wording list, so it was reworded.
+  - `ReadmeBlocksTest`: the README holds the start marker, the fenced `SampleOutput.block()`, the end marker, a blank
+    line and `SampleOutput.result()`; `docs/NUMBERS.md` equals `Numbers.page()`. Carriage returns and backslashes are
+    normalised on both sides.
+  - `ReadmeFirstScreenTest`: the spec 12 contract on the lines above the first `## ` heading, and no JUnit test count
+    in the whole README. The disclaimer is found by its words "not real ip route output" and the role line by
+    "Commissioned by ". A made-up README that breaks each of the eleven rules once is caught once per rule.
+- `docs/evidence/timings.txt` does not exist yet, so it is not in `FixturePathCaseTest`'s list and `ReadmeBlocksTest`
+  does not check the README's timing medians. The DevOps step writes the file and the docs step the `## Commands`
+  text; whichever comes second should add the path and a timing check.
+- Three faults were planted together, then the files were restored from a copy outside the repo and `diff` against the
+  copy printed nothing: the line number printed for line 0 (caught by `MainTest`'s exit 2 test); the result sentence
+  judged on the table before the plan (caught by `MainTest`'s exit 0 test, `ReadmeBlocksTest` and
+  `ReadmeFirstScreenTest`); and the ranges column filled with the prefix differences, run again on its own (caught by
+  `ReadmeBlocksTest` against `docs/NUMBERS.md`).
+- Not checked by any test: the failure form of the result sentence, the invalid-path and unreadable-folder branches of
+  `Main`, the `?` replacement, and dropping a trailing slash from a given folder.
+- `.\demo.cmd` runs: no arguments, exit 0; `counts`, exit 0; `reconcile cases\table-too-small`, exit 1 with `plan
+  refused: needs 3 entries at its peak; the table holds 2`; `reconcile cases\no-such-case`, exit 2 with
+  `cases/no-such-case/kernel.txt: no such file`; `reconcile cases\quiet-misroute\`, exit 0; `sample` run from a
+  scratch folder, exit 0 with the same result sentence; an unknown command, exit 2 with the usage line. `git status
+  --porcelain` listed only this module's files.
+- Line budget: `.\demo.cmd counts` gave 2115 counted lines before and 2424 after, so the module used 309 against its
+  allocation of 290 net of the replaced `Main` and `MainTest`, 19 over (an awk copy of the `LineCounter` rule: 165
+  main and 222 test, less the replaced 37 and 41). The first green version used 363. To reach the smallest honest
+  version: the two error catches were merged, each hygiene self-test was folded into its test method, `AsciiOutputTest`
+  uses `MainTest`'s run helper, `ReadmeFirstScreenTest` reads the first screen with one split and flags each rule on
+  one line, the folder walk of `FixturePathCaseTest` became one loop, the `Numbers` header was shortened and the result
+  sentence's fallback made one line. 376 lines remain under the build limit of 2,800, 4 fewer than the allocations
+  still to spend (the test engineer about 300, the reviews and fixer about 80). Reported to the manager.
+- `.\mvnw.cmd -B "-Dtest=MainTest,AsciiOutputTest,FixturePathCaseTest,ReadmeBlocksTest,ReadmeFirstScreenTest" test`:
+  8 tests, 0 failures. `.\mvnw.cmd -B verify`: BUILD SUCCESS, 197 tests, 0 failures, 0 errors, 1 skipped. Free memory
+  was read before every Maven and demo run of this step and was never below 880 MB, against the 300 MB floor of
+  R3-D37, so no run waited. Every reading is in `C:\scratch\route-reconcile-memory.log`.

@@ -2,13 +2,24 @@ package routes;
 
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
-import routes.report.Counts;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import routes.plan.PlanResult;
+import routes.read.InputException;
+import routes.report.CaseRun;
+import routes.report.Numbers;
+import routes.report.SampleOutput;
 
-/** Command line entry point. The demo scripts compile it once into target/demo-classes and start it from there. */
+/**
+ * Command line entry point. The demo scripts compile it once into target/demo-classes and name the repo root in the
+ * property routes.root, so the demo's case is found from any folder, while a case folder given to reconcile is
+ * found from the folder the user is in. No command writes a file.
+ */
 public final class Main {
 
-    static final String DEMO_LINE = "Route Reconcile skeleton: build and demo wiring only.";
-    static final String USAGE = "usage: demo | counts";
+    static final String USAGE = "usage: [demo] | reconcile <case-dir> | sample | counts";
+    static final String DISCLAIMER = "The switch table format is invented, and the input is this repo's own text"
+            + " files, not real ip route output.";
 
     private Main() {
     }
@@ -21,26 +32,46 @@ public final class Main {
         }
     }
 
-    /** Runs one command and returns the exit code: 0 success, 1 failed check, 2 bad usage. No command runs demo. */
+    /** Runs one command and returns the exit code: 0 success, 1 plan refused, 2 usage or input error. */
     static int run(String[] args, PrintStream out) {
-        if (args.length == 0 || args[0].equals("demo")) {
-            out.println(DEMO_LINE);
-            return 0;
+        String command = args.length == 0 ? "demo" : args[0];
+        try {
+            if (command.equals("demo") && args.length <= 1) {
+                int code = reconcile(SampleOutput.run(), out);
+                out.print("\n" + DISCLAIMER + "\nmore: reconcile " + SampleOutput.CASE + "\n");
+                return code;
+            }
+            if (command.equals("reconcile") && args.length == 2) {
+                return reconcile(CaseRun.of(Path.of(args[1]), args[1]), out);
+            }
+            if (command.equals("sample") && args.length == 1) {
+                out.print(SampleOutput.block() + "\n" + SampleOutput.result() + "\n");
+                return 0;
+            }
+            if (command.equals("counts") && args.length == 1) {
+                out.print(Numbers.page());
+                return 0;
+            }
+        } catch (InputException e) {
+            // docs/FORMAT.md section 4: a refusal of the whole file has line 0 and is printed with no line number
+            out.print(e.file() + (e.line() == 0 ? "" : " line " + e.line()) + ": " + e.getMessage() + "\n");
+            return 2;
+        } catch (InvalidPathException | UncheckedIOException e) {
+            // a case folder that is not a valid path here, or (run from another folder) no cases or src folder
+            out.print(command + ": " + CaseRun.printable(e.getMessage().replace('\\', '/')) + "\n");
+            return 2;
         }
-        if (args[0].equals("counts")) {
-            return counts(out);
-        }
-        out.println(USAGE);
+        out.print(USAGE + "\n");
         return 2;
     }
 
-    private static int counts(PrintStream out) {
-        try {
-            out.print(Counts.block());
-            return 0;
-        } catch (UncheckedIOException e) {
-            out.println("counts: " + e.getMessage().replace('\\', '/') + " (run it from the repo root)");
+    /** The grid and the plan, then the result sentence when the plan fits. Exit 0, or 1 when the plan is refused. */
+    private static int reconcile(CaseRun run, PrintStream out) {
+        out.print(run.block());
+        if (run.plan() instanceof PlanResult.Refused) {
             return 1;
         }
+        out.print("\n" + run.result() + "\n");
+        return 0;
     }
 }
