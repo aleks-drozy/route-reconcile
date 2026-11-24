@@ -129,6 +129,88 @@ Non-obvious calls made while building this repo, with the date, written by the A
   most three more) and `cases/NOTES.md`, all inside that folder. The folder listing after the oracle step, the
   copy-back command and the commit hash are recorded here at copy-back.
 
+### O2. The oracle's cases were copied back and committed (2026-11-24)
+
+- The oracle author worked only in the scratch folder and returned the 13 required cases, three extra cases
+  (`adjacent-runs`, `partial-cover`, `two-devices`) and `NOTES.md`, all under `cases/` there. It reported that it
+  ran no Java. The copy-back step ran no Java either (memory guard, B1). Its report reached the manager cut short;
+  the returned files and `cases/NOTES.md` are the record of its working.
+- Folder listing before the oracle step: O1. Folder listing after it (`ls -l`, `ls -l cases`, then per case the
+  sizes in bytes of `kernel.txt`, `table.txt` and `expected.txt`):
+
+  ```
+  -rw-r--r-- 1 Alex 197121   8051 Nov 24 18:20 ASSUMPTIONS.md
+  -rw-r--r-- 1 Alex 197121  16795 Nov 24 18:21 BRIEF.md
+  -rw-r--r-- 1 Alex 197121   8224 Nov 24 18:20 FORMAT.md
+  -rw-r--r-- 1 Alex 197121  17229 Nov 24 18:20 MODEL.md
+  drwxr-xr-x 1 Alex 197121      0 Nov 24 18:39 cases
+  -rw-r--r-- 1 Alex 197121  31066 Nov 24 18:20 ip-route-8.txt
+  -rw-r--r-- 1 Alex 197121 416231 Nov 24 18:20 rfc1812.txt
+  -rw-r--r-- 1 Alex 197121  67518 Nov 24 18:20 rfc4632.txt
+  -rw-r--r-- 1 Alex 197121   7479 Nov 24 18:20 rfc5737.txt
+
+  -rw-r--r-- 1 Alex 197121 33584 Nov 24 18:39 NOTES.md
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 adjacent-runs
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 blackhole-vs-unreachable
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 default-only
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 equal-cost-order
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 harmless-extra
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 host-routes
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:32 in-sync
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 low-and-high
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 lowest-metric
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 nested-adds
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:34 partial-cover
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:32 quiet-misroute
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 split-into-halves
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:33 table-too-small
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:34 two-devices
+  drwxr-xr-x 1 Alex 197121     0 Nov 24 18:32 two-uplinks
+
+  adjacent-runs              202 52 390
+  blackhole-vs-unreachable   134 45 236
+  default-only               122 50 205
+  equal-cost-order           282 169 18
+  harmless-extra             125 97 69
+  host-routes                208 99 210
+  in-sync                    275 204 18
+  low-and-high               233 196 681
+  lowest-metric              194 54 207
+  nested-adds                220 52 489
+  partial-cover              153 99 262
+  quiet-misroute             169 54 206
+  split-into-halves          228 95 235
+  table-too-small            173 95 280
+  two-devices                163 55 257
+  two-uplinks                377 221 870
+  ```
+
+  `sha256sum` of the eight given files after the step matches the O1 hashes line for line, so the oracle changed
+  none of them; the only new entry is `cases/`. `find . -type f` in the folder lists the eight given files, the 48
+  case files and `cases/NOTES.md`, nothing else.
+- Copy-back command, in Git Bash, from the repo root:
+
+  ```
+  mkdir cases && cp -r $(find /c/scratch/round3-oracle/route-reconcile/cases -mindepth 1 -maxdepth 1 -type d | sort) cases/ && cp /c/scratch/round3-oracle/route-reconcile/cases/NOTES.md cases/NOTES.md
+  ```
+
+  Only the 16 case folders and `NOTES.md` were copied. `BRIEF.md`, the three model documents and the four source
+  copies stay in the scratch folder.
+- Checks before the commit, all on the copied files:
+  1. `diff -r` of the scratch `cases/` against the repo's `cases/` reported no difference.
+  2. Every file ends lines with LF only, holds printable ASCII only, has no tab and ends with a newline.
+  3. A case-insensitive grep for the company-name list of build spec section 18.1, a grep for that section's
+     wording list, and a grep for both dashes (as characters, as their UTF-8 bytes, as HTML entities and as Java
+     escapes) found nothing. The patterns were typed on the command line only. No word in `cases/NOTES.md` was
+     replaced and no input or expected file had a hit; no file was edited after copy-back.
+  4. No line of 40 or more characters in `BRIEF.md` appears in any returned file.
+  5. The input files use devices `eth1` to `eth4` and gateways 192.0.2.1 to 192.0.2.5 only.
+- Commit `ffd6576c49e9d4b267fd9306ed3b5b1f73d482aa`, "test: route cases and expected results from the oracle step",
+  49 files. For each of the 49 paths, the SHA-256 of `git cat-file blob` equals that of the scratch file, so the
+  committed content is the oracle's byte for byte. `cases/NOTES.md` falls under `* text=auto`: its blob is LF, and a
+  Windows checkout with `core.autocrlf` true writes it with CR LF; the `.txt` files are pinned to LF by
+  `.gitattributes`.
+
 ## Module plan
 
 ### B3. Eight build modules, with the size checkpoint after the planner (2026-11-24)
