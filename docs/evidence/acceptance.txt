@@ -1,4 +1,4 @@
-route-reconcile: acceptance check (round 3 plan, section (e) step 11; build spec section 9)
+route-reconcile: acceptance check (plan section (e) step 11; build spec section 9)
 
 Run on 2026-11-24 by an AI agent in the acceptance step, which wrote no module of this repo, on this Windows 11
 machine with JDK 26.0.1. Times are UTC, the machine's local time. Every result below was printed by a command run in
@@ -197,9 +197,9 @@ Criterion 26. PASS.
   git merge-base --is-ancestor 2604bc8 9b8f0b7: exit 0.
 
 Criterion 27. PASS.
-  The cheat sheet exists in the vault at 35-job-targeted-projects/cheat-sheets/route-reconcile.md, with the vault
-  frontmatter, the H1 "# Route Reconcile: Cheat Sheet" and "Last updated: 2026-11-24". The Git Bash loop of
-  criterion 27 over the ten headings printed nothing; the file has 10 "## " headings.
+  The cheat sheet exists outside this repo, with its frontmatter, the H1 "# Route Reconcile: Cheat Sheet" and
+  "Last updated: 2026-11-24". The Git Bash loop of criterion 27 over the ten headings printed nothing; the file has
+  10 "## " headings.
 
 Criterion 28. CUT.
   Cut item 1 of spec section 17, recorded in DECISIONS.md C1 and C2: the checkpoint count was 2320, over 1,800, so

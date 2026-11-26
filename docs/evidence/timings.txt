@@ -1,4 +1,4 @@
-route-reconcile: clean-clone pass and demo timing (round 3 plan, section (e) step 9)
+route-reconcile: clean-clone pass and demo timing (plan section (e) step 9)
 
 Run on 2026-11-24 by an AI agent in the DevOps step, on this Windows 11 machine (TotalVisibleMemorySize 7711036 KB),
 JDK 26.0.1 (java -version: build 26.0.1+8-34). Times are UTC, which is the machine's local time (offset +00:00).

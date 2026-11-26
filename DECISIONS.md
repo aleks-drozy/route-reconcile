@@ -1166,11 +1166,12 @@ Honesty review, 6 findings:
 3. Minor. "Where the repo stands" in the build plan (in the repo then, kept outside it since the publish-readiness
    pass) was out of date. Updated, each figure with its date: 1878 at commit `63fc8c8`, and 2800 in 64 files from
    `.\demo.cmd counts` at this step.
-4. Minor. The Linux runner label on line 15 of `.github/workflows/ci.yml` is a product name of a round 3 target
-   employer that is on the company-name list, while spec section 3.1 item 7 fixes the file with that label. Left
-   for the orchestrator, as the finding asks; the file is unchanged. The choices: keep the label as the platform
-   identifier that spec 3.1 item 7 requires, or change the matrix to `[macos-latest, windows-latest]`, which keeps a
-   POSIX leg for `./mvnw` and `./demo.sh`. Either way the README Limits section says the workflow has not run.
+4. Minor. The honesty review queried the Linux runner label on line 15 of `.github/workflows/ci.yml`, while spec
+   section 3.1 item 7 fixes the file with that label. Left for the orchestrator, as the finding asks; the file is
+   unchanged. The choices: keep the label as the platform identifier that spec 3.1 item 7 requires, or change the
+   matrix to `[macos-latest, windows-latest]`, which keeps a POSIX leg for `./mvnw` and `./demo.sh`. Either way the
+   README Limits section says the workflow has not run. Settled in the publish-readiness pass (P2): the label is
+   kept as an ordinary runner label.
 5. Minor. `cases/NOTES.md` says its lines were derived "by hand" and names no author. `NOTES.md` is unchanged (the
    oracle's record, O2). `docs/FORMAT.md` section 5 now says that an AI agent, given only the model documents, the
    saved sources and a brief, and no code, wrote `cases/` and `cases/NOTES.md` in a folder of its own. The README
@@ -1272,8 +1273,8 @@ Adversarial review, 2 findings:
     that no test compares them with it.
   - Code finding 1 (F1) suggested a Limits line with a measured step-check time. Spec 12's Limits list has no such
     line and this step follows that list, so none was added; S2 item 1 keeps the measured figures.
-- Kept out of the repo, as spec 12 says: the About line and the topics stay in the vault. No cheat sheet is in the
-  repo.
+- Kept out of the repo, as spec 12 says: the About line and the topics are kept outside this repo. No cheat sheet
+  is in the repo.
 - Checks on the working tree, with the patterns typed on the command line only: the dash grep of criterion 20, the
   company-name grep of criterion 21 over the files and the wording greps of criterion 22 printed nothing; `README.md`
   holds only printable ASCII; `ReadmeFirstScreenTest`'s pattern for a JUnit test count finds nothing in it.
@@ -1313,3 +1314,26 @@ Adversarial review, 2 findings:
   unchanged. The README never linked to the file.
 - The final council review asked for this before publishing: the plan was 360 lines of agent workflow outside the
   spec's layout, already out of date, and it named the private notes.
+
+### P2. Wording that pointed at the private notes, and honesty finding 4 (2026-11-26)
+
+- The publish wording check (the patterns typed on the command line only, never written into the repo) was run over
+  every tracked file. Apart from the build plan (P1), it found five places, each changed here:
+  1. `docs/evidence/acceptance.txt` line 1 and `docs/evidence/timings.txt` line 1 named the private plan file of the
+     build. Both now read "plan section (e) step 11" and "plan section (e) step 9", like the other plan step
+     references in this file.
+  2. `docs/evidence/acceptance.txt` criterion 27 gave the folder path of the private notes store. It now says the
+     cheat sheet exists outside this repo, with its frontmatter, H1 and "Last updated" line. The recorded result is
+     unchanged.
+  3. W1 here said the About line and the topics stay in that store. It now says they are kept outside this repo.
+  4. Honesty finding 4 under F1 gave the reason the reviewer queried the Linux runner label. It now names the query
+     only, and records how it is settled: the label is kept as an ordinary runner label. The workflow file still
+     names it on line 15, as spec 3.1 item 7 requires.
+- The other matches of the check are ordinary words and are left as they are: "applied" and "apply" in their usual
+  sense ("applied as stated", "the cut order is applied"), and "plan step" in `README.md`, `docs/FORMAT.md`,
+  `docs/NUMBERS.md` and `Numbers.java`, where it means a step of the reconcile plan.
+- Left as recorded: `docs/evidence/acceptance.txt` criterion 1 quotes the old `@Disabled` text of
+  `ProhibitRouteTest` (P3), and criterion 23 records the `git ls-files` command that checked no cheat sheet file is
+  in the repo.
+- Kept, with Alex to decide: the role line of the README and its draft marker, and the counts line "lines held back
+  for Alex's drills" (`Counts.java`, shown in `docs/NUMBERS.md`), which is program output.
