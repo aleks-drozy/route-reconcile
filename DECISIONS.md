@@ -215,9 +215,9 @@ Non-obvious calls made while building this repo, with the date, written by the A
 
 ### B3. Eight build modules, with the size checkpoint after the planner (2026-11-24)
 
-- `docs/BUILD_PLAN.md` breaks the rest of the build spec into eight modules in dependency order, each mapped to
-  the acceptance criteria it serves. The checkpoint `counts` runs after module 6, when the trie, both readers, the
-  reconciler and the planner are green.
+- The build plan (in the repo then, kept outside it since the publish-readiness pass) breaks the rest of the build
+  spec into eight modules in dependency order, each mapped to the acceptance criteria it serves. The checkpoint
+  `counts` runs after module 6, when the trie, both readers, the reconciler and the planner are green.
 - The skeleton's counted lines were taken without Java, with an awk copy of the `LineCounter` rule over every
   `.java` file under `src/` and `tools/` (trimmed line empty, starting with two slashes, or inside a block comment
   opened at the start of a trimmed line: not counted). It gave 361. The same awk rule gave 3,247 for
@@ -268,10 +268,10 @@ Non-obvious calls made while building this repo, with the date, written by the A
   adapted here, package `routes`. The source repo was not changed.
 - `RepoFiles`: as copied, apart from the package and the example in one comment.
 - `AsciiSourceTest`: the three exempt schema files and their check are gone, so no file is exempt. The folders not
-  walked are `.git` and `target` only (`report` left the list). The suffix list is the one in `docs/BUILD_PLAN.md`
-  module 1 (`.csv` and `.xsd` left it; this repo has neither). Added: one assertion that the walk reached
-  `.github/workflows/ci.yml` and `mvnw`, so a walk that found nothing cannot pass. The self-test now checks that
-  byte 127 counts as ASCII and that a no-break space (bytes C2 A0) is found at its offset.
+  walked are `.git` and `target` only (`report` left the list). The suffix list is the one in module 1 of the build
+  plan, kept outside this repo (`.csv` and `.xsd` left it; this repo has neither). Added: one assertion that the
+  walk reached `.github/workflows/ci.yml` and `mvnw`, so a walk that found nothing cannot pass. The self-test now
+  checks that byte 127 counts as ASCII and that a no-break space (bytes C2 A0) is found at its offset.
 - `DeterminismRulesTest`: the banned list is the spec 3.3 list plus the extra calls fund-report-preflight already
   banned (other clocks, the default locale and zone, printf, Scanner, case changes with no locale). Main code has
   no randomness at all, so `new Random()` became `new Random(` and `new java.util.Random(`, `java.util.Random;`,
@@ -328,8 +328,9 @@ Non-obvious calls made while building this repo, with the date, written by the A
   was changed. The committed trie-against-scan test is the test engineer's.
 - Line budget: `.\demo.cmd counts` gave 501 counted lines before and 786 after, so the module used 285 against its
   budget of 230, 55 over (an awk copy of the `LineCounter` rule: 149 main, 136 test). This is the smallest version
-  kept; the overrun is reported to the manager, as `docs/BUILD_PLAN.md` asks. The build limit of 2,800 is not
-  reached; the checkpoint figure after module 6 moves up by the same 55 if the other modules keep their budgets.
+  kept; the overrun is reported to the manager, as the build plan (kept outside this repo) asks. The build limit of
+  2,800 is not reached; the checkpoint figure after module 6 moves up by the same 55 if the other modules keep their
+  budgets.
 - `.\mvnw.cmd -B "-Dtest=Ipv4AddressTest,Ipv4PrefixTest,LpmTrieTest" test`: 10 tests, 0 failures.
   `.\mvnw.cmd -B verify`: BUILD SUCCESS, 28 tests, 0 failures, 0 errors, 0 skipped. Free memory was read before
   every Maven, demo and java run of this step; no reading was below the 300 MB floor of R3-D37, so no run waited.
@@ -353,10 +354,10 @@ Non-obvious calls made while building this repo, with the date, written by the A
   the entries, applies the op (`ADD` and `CHANGE` put, `DELETE` removes) and builds a new table with the same
   capacity, so every op costs one copy of the table. Nothing compares the size with the capacity, and the capacity
   itself is not range-checked (the table reader checks 1 to 100000).
-- `Op` makes the field rules of `docs/BUILD_PLAN.md` module 3 true by construction, as two checks: the answer is
-  `none` only for `DELETE`, and the before answer is `none` only for `ADD`. `with` does not compare `before` with
-  the table: every prefix has at most one op in a plan, and the case and convergence tests of modules 5 and 6 would
-  catch an op made from the wrong table.
+- `Op` makes the field rules of module 3 of the build plan (kept outside this repo) true by construction, as two
+  checks: the answer is `none` only for `DELETE`, and the before answer is `none` only for `ADD`. `with` does not
+  compare `before` with the table: every prefix has at most one op in a plan, and the case and convergence tests of
+  modules 5 and 6 would catch an op made from the wrong table.
 - `routes.model.ForwardingTable` imports `routes.plan.Op`, and `routes.plan.Op` imports `routes.model.Answer`. The
   two packages depend on each other because the spec section 6 signatures do.
 - Tests: `AnswerTest` (both forms of every answer, one and two hops; hops sorted by unsigned address then device from
@@ -517,7 +518,8 @@ Non-obvious calls made while building this repo, with the date, written by the A
   budget of 260, 135 over (an awk copy of the `LineCounter` rule: 154 main, 241 test). The first green version used
   411; the type-mapping test was merged into the lowest-metric test and the line kind read with `valueOf`. Modules 2
   to 5 together are 524 lines over their budgets. The count before module 6 already passes the 1,950 line of the
-  size checkpoint in `docs/BUILD_PLAN.md`; reported to the manager. The build limit of 2,800 is not reached.
+  size checkpoint in the build plan (kept outside this repo); reported to the manager. The build limit of 2,800 is
+  not reached.
 - `.\mvnw.cmd -B "-Dtest=KernelRoutesTest,ReconcilerTest,CaseFactoryTest" test`: 75 tests, 0 failures.
   `.\mvnw.cmd -B verify`: BUILD SUCCESS, 124 tests, 0 failures, 0 errors, 1 skipped. Free memory was read before
   every Maven, demo and java run of this step; no reading was below the 300 MB floor of R3-D37, so no run waited.
@@ -578,8 +580,8 @@ Non-obvious calls made while building this repo, with the date, written by the A
   readers, the reconciler and the planner are built and tested. `.\demo.cmd counts` printed "Java lines
   (non-blank, non-comment, src/main, src/test and tools): 2320 in 51 files (cap 3000)", "Build limit: 2800 lines
   (cap less drill headroom)", longest line 120 characters (limit 120) and largest class 110 lines (limit 200).
-- By spec section 17 and `docs/BUILD_PLAN.md`: over 1,800, so the `probe` command is not built; over 1,950, so the
-  cut order is applied now, in order:
+- By spec section 17 and the build plan (kept outside this repo): over 1,800, so the `probe` command is not built;
+  over 1,950, so the cut order is applied now, in order:
   1. `probe` (and criterion 28): not built. Module 8 builds `demo`, `reconcile`, `sample` and `counts` only.
   2. Seeded pairs outside the two /20 universes in `ConvergenceTest`: not written. `ConvergenceTest` keeps the cases
      and gets the universe pairs only (`ConvergenceTest.assertConverges` is there for them).
@@ -601,9 +603,9 @@ Non-obvious calls made while building this repo, with the date, written by the A
   figure, the same as C1.
 - Spec section 17 and plan step 5: 2320 is over 1,800, so `probe` is not built; it is over 1,950, so the cut order is
   applied now. Items 1, 2, 3 and 5 stand as C1 records them. For item 4, the lines the plan still had to spend (the
-  allocations in `docs/BUILD_PLAN.md` for modules 7 and 8, the test engineer, and the reviews and fixer) came to more
-  than the 480 left, so all of it is applied: every unit test beyond the spec section 11 minimums goes, unless an
-  acceptance criterion in spec section 9 needs it or it is on the never-cut list.
+  allocations in the build plan, kept outside this repo, for modules 7 and 8, the test engineer, and the reviews and
+  fixer) came to more than the 480 left, so all of it is applied: every unit test beyond the spec section 11
+  minimums goes, unless an acceptance criterion in spec section 9 needs it or it is on the never-cut list.
 - Removed whole, none of them named in spec section 11 (counted lines by an awk copy of the `LineCounter` rule, run
   in this step), with what checks the same behaviour now:
   1. `Ipv4AddressTest` (32): unsigned order goes to `UnsignedOrderTest` (criterion 11), malformed addresses to the
@@ -651,9 +653,10 @@ Non-obvious calls made while building this repo, with the date, written by the A
   counts`: "Java lines (non-blank, non-comment, src/main, src/test and tools): 1878 in 45 files (cap 3000)", longest
   line 120 characters (limit 120), largest class 110 lines (limit 200). Item 4 freed 442 lines (2320 less 1878);
   922 are left under the build limit.
-- New allocations, written into `docs/BUILD_PLAN.md`: module 7 190, module 8 290 net, the test engineer about 300,
-  the reviews and fixer about 80, leaving about 60. They are allocations, not measurements. The cut order is used
-  up, so a module that reaches its allocation stops at the smallest honest version and reports.
+- New allocations, written into the build plan (in the repo then, kept outside it since the publish-readiness
+  pass): module 7 190, module 8 290 net, the test engineer about 300, the reviews and fixer about 80, leaving about
+  60. They are allocations, not measurements. The cut order is used up, so a module that reaches its allocation
+  stops at the smallest honest version and reports.
 - The overruns of modules 2 to 6 (M2 to M6) are accepted as committed; this checkpoint is the answer to them.
 - Open points from the module reports, settled here as model choices:
   1. Which fault is reported when a file breaks more than one rule (M4): `docs/ASSUMPTIONS.md` entry 14 now gives
@@ -808,8 +811,8 @@ Non-obvious calls made while building this repo, with the date, written by the A
 ### T1. Exhaustive universes, seeded pairs, naive planners, linear scan and refusal folders (2026-11-24)
 
 - Plan step 6, run by a test engineer who wrote no module of this repo, from spec sections 5.2 to 5.4, 9 (criteria 6
-  to 12), 11 and 17, the "Not in this plan" list of `docs/BUILD_PLAN.md` and C2. No file under `src/main` and no file
-  under `cases/` was changed.
+  to 12), 11 and 17, the "Not in this plan" list of the build plan (kept outside this repo) and C2. No file under
+  `src/main` and no file under `cases/` was changed.
 - New test-only classes: `LinearScan`, `TablePairs`, `DeletesFirstPlanner`, `ShortestFirstPlanner`. New tests:
   `ExhaustiveUniverseTest`, `TrieAgainstLinearScanTest`, `UnsignedOrderTest`, `RefusalCaseTest`. Changed:
   `StepCheckTest` (the two naive-planner contrasts), `ConvergenceTest` (the universe pairs) and `FixturePathCaseTest`
@@ -1160,8 +1163,9 @@ Honesty review, 6 findings:
    Acceptance should not start while the README has an empty section.
 2. Minor. `docs/FORMAT.md` line 20 said links are not followed, which was false for the folders above the file.
    Fixed, as S2 items 2 and 3 say.
-3. Minor. "Where the repo stands" in `docs/BUILD_PLAN.md` was out of date. Updated, each figure with its date: 1878
-   at commit `63fc8c8`, and 2800 in 64 files from `.\demo.cmd counts` at this step.
+3. Minor. "Where the repo stands" in the build plan (in the repo then, kept outside it since the publish-readiness
+   pass) was out of date. Updated, each figure with its date: 1878 at commit `63fc8c8`, and 2800 in 64 files from
+   `.\demo.cmd counts` at this step.
 4. Minor. The Linux runner label on line 15 of `.github/workflows/ci.yml` is a product name of a round 3 target
    employer that is on the company-name list, while spec section 3.1 item 7 fixes the file with that label. Left
    for the orchestrator, as the finding asks; the file is unchanged. The choices: keep the label as the platform
@@ -1223,8 +1227,9 @@ Adversarial review, 2 findings:
 
 - Plan step 10, the README part, run by an AI agent that wrote no module of this repo, from build spec section 12
   and the finished code, model documents, cases and evidence files. Changed: `README.md` (the role line and every
-  section below the first screen), `docs/BUILD_PLAN.md` ("Where the repo stands") and this entry. No Java file,
-  script, case file or `docs/NUMBERS.md` changed.
+  section below the first screen), the build plan's "Where the repo stands" (the plan was in the repo then and is
+  kept outside it since the publish-readiness pass) and this entry. No Java file, script, case file or
+  `docs/NUMBERS.md` changed.
 - First screen. Unchanged apart from the role line, which now ends with an HTML comment on the same line marking it
   as a draft for Alex to confirm or rewrite before any push (ground rule 11, spec 12). The rendered page does not
   show the comment, and `ReadmeFirstScreenTest` still finds the line by its start, "Commissioned by ". 36 lines sit
@@ -1281,3 +1286,30 @@ Adversarial review, 2 findings:
   `C:\scratch\route-reconcile-memory.log`.
 
 2026-11-24. Final council review (five seats): approved for Alex's review, average 8.0, 5 of 5 approving; the record is kept outside the repo.
+
+## Publish-readiness pass (2026-11-26)
+
+- Run by an AI agent that wrote no module of this repo. The pass builds nothing new: it takes out of the repo what
+  points at the build's private notes, hardens the workflow file and settles the findings left open for it, with no
+  behaviour change. Nothing was pushed, no remote was added, no tag was moved and no history was rewritten.
+- Decision ids such as R3-D37, R3-D12 and R2-D28, and plan step numbers such as "plan step 9" or "section (e) step
+  11", refer to the build log and the plan kept outside this repo. The build spec, cited by section number
+  throughout this file, is kept outside this repo too.
+- Before any edit, at `e7fa08b`: `.\mvnw.cmd -B "-DargLine=-Xmx512m" verify` with `MAVEN_OPTS` `-Xmx512m` gave
+  BUILD SUCCESS, 261 tests, 0 failures, 0 errors, 1 skipped; `.\demo.cmd counts` gave 2800 counted lines in 64
+  files; `.\demo.cmd` exited 0, and its output was saved outside the repo for the comparison at the end.
+
+### P1. The build plan is kept outside the repo (2026-11-26)
+
+- `docs/BUILD_PLAN.md`, the module plan of B3, was copied to a private store outside this repo from the committed
+  blob (`git show HEAD:docs/BUILD_PLAN.md` at `e7fa08b`), with a header added above the copied text. `cmp` of the
+  copied part against the blob found no difference. The file was then removed with `git rm`. It stays in the git
+  history; whether that history is rewritten before any push is for Alex to decide.
+- Every reference to it was changed, 12 in all. In this file, the entries that record the plan as a file in the
+  repo (B3, the new allocations of C2, honesty finding 3 under F1, and W1) now say "the build plan (in the repo
+  then, kept outside it since the publish-readiness pass)". M1, M2, M3, M5, C1, the cut item 4 note of C2 and T1
+  now say "the build plan (kept outside this repo)". `docs/evidence/acceptance.txt` criterion 2 records a
+  `git diff --stat` listing; its entry for the file now reads the same way as B3, and its recorded results are
+  unchanged. The README never linked to the file.
+- The final council review asked for this before publishing: the plan was 360 lines of agent workflow outside the
+  spec's layout, already out of date, and it named the private notes.

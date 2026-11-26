@@ -35,10 +35,10 @@ Criterion 2. PASS.
   Line 21, the result sentence: "After 5 steps both tables send every address the same way, no address took a
   third path, and a second plan is empty." Line 23, the disclaimer: "The switch table format is invented, and the
   input is this repo's own text files, not real ip route output." Last line: "more: reconcile cases/two-uplinks".
-  Timing, from docs/evidence/timings.txt section 4 (a clean clone of fd813fd; only DECISIONS.md, README.md,
-  docs/BUILD_PLAN.md and docs/evidence/timings.txt changed between fd813fd and 9b8f0b7, by git diff --stat):
-  first, compiling run 2.636 s (under 2 minutes); median of the three runs after it 0.385 s (at most 30 s, and
-  under 120 s); java Hello.java baseline median 0.601 s.
+  Timing, from docs/evidence/timings.txt section 4 (a clean clone of fd813fd; only DECISIONS.md, README.md, the
+  build plan (in the repo then, kept outside it since the publish-readiness pass) and docs/evidence/timings.txt
+  changed between fd813fd and 9b8f0b7, by git diff --stat): first, compiling run 2.636 s (under 2 minutes); median
+  of the three runs after it 0.385 s (at most 30 s, and under 120 s); java Hello.java baseline median 0.601 s.
 
 Criterion 3. PASS.
   target\demo-classes\routes\Main.class LastWriteTimeUtc 2026-11-24T22:45:15.3452436Z after the first run, and the
