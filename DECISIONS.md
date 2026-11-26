@@ -1391,3 +1391,44 @@ Adversarial review, 2 findings:
   AI agent copied them from `docs/evidence/timings.txt`; still no test compares them with it.
 - `CaseFactoryTest`, `ReadmeBlocksTest`, `ReadmeFirstScreenTest` and `AsciiSourceTest` run in the final build (P7).
   No drift test pins `cases/NOTES.md` or the two README sentences.
+
+### P6. The open items, restated with their state on 2026-11-26
+
+W1 ends with a list "left for the orchestrator", and D1 and the acceptance evidence name items left open. Their
+state after this pass:
+
+1. A timing drift test (M8, honesty finding 1 and D1): `docs/evidence/timings.txt` in `FixturePathCaseTest`'s list
+   and a check in `ReadmeBlocksTest` that the README timings match it. Still not done. It needs Java lines, and the
+   count is 2800 of the 2800 build limit. The README says an AI agent copied the timings and that no test compares
+   them with the file.
+2. A Limits line with a measured step-check time (code finding 1). Declined: spec 12's Limits list has no such line.
+   S2 item 1 keeps the measured figures.
+3. S2 item 6, `LineCounterTest` writing under the system temp folder. Declined, with the reason S2 gives; unchanged.
+4. S2 item 7, the workflow's actions on major tags and the checkout token. Done in P4.
+5. Honesty finding 4, the Linux runner label. Settled in P2: kept as an ordinary runner label.
+6. Honesty finding 6, the author field of every commit. Unchanged. History is not rewritten, and no email address
+   is written into the repo.
+
+For Alex to decide, none of them done here: the README role line and its draft marker; whether the git history is
+rewritten or squashed before any push, since it still holds the build plan and the wording P1 and P2 changed, and
+since commit ids in this file and the evidence would then break; a first run of the workflow, on a private copy
+first, before the README Limits line about it changes; and the counts line about drills (P2).
+
+### P7. Checks after the pass (2026-11-26)
+
+- Run in the repo after P1 to P5 were committed, one run at a time, `MAVEN_OPTS` `-Xmx512m`:
+  1. `.\mvnw.cmd -B "-DargLine=-Xmx512m" verify`: BUILD SUCCESS, 261 tests, 0 failures, 0 errors, 1 skipped
+     (`ProhibitRouteTest`), the same as before the pass. `StructureTest`, `ReadmeBlocksTest`,
+     `ReadmeFirstScreenTest`, `CaseFactoryTest` (110 tests), `AsciiSourceTest` and `FixturePathCaseTest` passed.
+  2. `.\demo.cmd`: exit 0. Its output has the same SHA-256 as the output saved before the pass.
+  3. `.\demo.cmd counts`: the same bytes as before the pass (`fc /b`), 2800 counted lines in 64 files.
+- The publish wording check, a company-name check and a check for both dashes, with the patterns typed on the
+  command line only, over every tracked file: no match apart from the ordinary words P2 lists and the record of
+  the removed file in P1. Every file this pass touched holds printable ASCII only. Each new commit message was read
+  back with `git log --format=%B` and checked the same way.
+- `git remote -v` prints nothing, and no tag was added or moved.
+- Free memory was read before every Maven, demo and java run of this pass, against a floor of 1,536 MB: 3247, 3337
+  and 3324 MB before the first three runs; 1273 MB before the P3 counts run, under the floor, so it waited, then
+  2354 and 2798 MB, after which it ran (the two re-checks came 37 and 72 seconds after the low reading, sooner than
+  the two minutes the pass allows); then 3131, 3181 and 3171 MB. Every reading is in `C:\scratch\round4-memory.log`,
+  outside the repo. The final `.\mvnw.cmd -B verify` ran after this entry was written.
