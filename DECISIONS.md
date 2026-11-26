@@ -1370,3 +1370,24 @@ Adversarial review, 2 findings:
 - Newer major versions exist and were not taken, because a new major is a change to try on a first run, not a pin:
   checkout `v7.0.1`, setup-java `v6.3.0` and upload-artifact `v7.0.2` were the newest tags listed that day.
 - The workflow has still never run. README Limits says so, and that line changes only after a first green run.
+
+### P5. The oracle's notes name their author; two README sentences (2026-11-26)
+
+- `cases/NOTES.md` line 3 said each expected line "was derived by hand", which, read on its own, implies a person
+  did it. It now says each was "worked out by the AI agent of the oracle step, without code, from the model
+  documents only". Only that paragraph (lines 3 to 7) was rewrapped, and it still has five lines, so every line
+  from line 8 on is where it was. No `kernel.txt`, `table.txt` or `expected.txt` changed.
+- This edits the oracle's own record, so three earlier statements now hold for the oracle's commit, not the tip:
+  1. The oracle's original line 3 stays in commit `ffd6576` (`git show ffd6576:cases/NOTES.md`).
+  2. O2's SHA-256 record (each of the 49 committed blobs equal to the oracle's scratch file) and its "no file was
+     edited after copy-back" match `ffd6576`. For `cases/NOTES.md` they no longer match the tip; the other 48 files
+     are unchanged.
+  3. `git log --oneline -- cases` now lists two commits, `ffd6576` and this pass's commit, where W1 and acceptance
+     criterion 25 recorded `ffd6576` only. Honesty finding 5 under F1 ("`NOTES.md` is unchanged") is superseded by
+     this entry.
+- `README.md`, How the tests were checked: the disagreement log point now says that no `kernel.txt`, `table.txt` or
+  `expected.txt` has changed since the oracle step's commit, instead of no file under `cases/`.
+- `README.md`, Commands: "These timings are copied from that file by hand" implied a person as well. It now says an
+  AI agent copied them from `docs/evidence/timings.txt`; still no test compares them with it.
+- `CaseFactoryTest`, `ReadmeBlocksTest`, `ReadmeFirstScreenTest` and `AsciiSourceTest` run in the final build (P7).
+  No drift test pins `cases/NOTES.md` or the two README sentences.

@@ -1,10 +1,10 @@
 # Working for the committed cases
 
-Each case in this folder, and each line of its `expected.txt`, was derived by hand from the model documents only:
-`docs/MODEL.md`, `docs/FORMAT.md` and `docs/ASSUMPTIONS.md` in the repo, together with the saved copies of the
-sources they cite (ip-route(8) by route type and option name, RFC 1812 section 5.2.4.3, RFC 4632 section 5.1 item 1,
-RFC 5737). No code was read or run to produce them. They were written separately from the code, so the tests have
-something to hold the code to.
+Each case in this folder, and each line of its `expected.txt`, was worked out by the AI agent of the oracle step,
+without code, from the model documents only: `docs/MODEL.md`, `docs/FORMAT.md` and `docs/ASSUMPTIONS.md` in the
+repo, together with the saved copies of the sources they cite (ip-route(8) by route type and option name, RFC 1812
+section 5.2.4.3, RFC 4632 section 5.1 item 1, RFC 5737). No code was read or run to produce them. They were
+written separately from the code, so the tests have something to hold the code to.
 
 ## Shorthand
 

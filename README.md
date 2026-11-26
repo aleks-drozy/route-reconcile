@@ -102,7 +102,7 @@ model's own or as taken from a cited source).
   universe: no violation found in 100 seeded runs, all of them using randomness.
 - **The disagreement log.** When a case fails, `DECISIONS.md` logs the case, the line, both values, the text relied
   on and which side changed, and an expected line is never edited just to make a test pass. None has been logged so
-  far: no file under `cases/` has changed since the oracle step's commit.
+  far: no `kernel.txt`, `table.txt` or `expected.txt` has changed since the oracle step's commit.
 
 ## Commands
 
@@ -132,7 +132,7 @@ on one Windows 11 machine with JDK 26.0.1:
   baseline, which the source launcher compiles in memory on every run.
 
 The demo uses no Maven and no network, and it compiles again only when a main source file is added, removed or
-changed. These timings are copied from that file by hand; no test compares them with it.
+changed. An AI agent copied these timings from that file; no test compares them with it.
 
 ## Limits
 
