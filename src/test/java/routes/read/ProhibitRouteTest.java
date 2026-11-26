@@ -18,8 +18,8 @@ import routes.reconcile.KernelRoutes;
 class ProhibitRouteTest {
 
     @Test
-    @Disabled("Left for Alex to write by hand: the prohibit route type, read and mapped to trap. "
-            + "See the cheat sheet, drill 3.")
+    @Disabled("A practice exercise left "
+            + "unimplemented on purpose.")
     void aProhibitRouteIsReadAndMappedToTrap() throws IOException {
         // The desired table of a kernel.txt holding one prohibit route has that prefix, with the answer trap.
         assertEquals(Map.of(Ipv4Prefix.parse("10.7.0.0/16"), new Answer.Trap()), KernelRoutes.desired(

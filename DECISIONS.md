@@ -1337,3 +1337,15 @@ Adversarial review, 2 findings:
   in the repo.
 - Kept, with Alex to decide: the role line of the README and its draft marker, and the counts line "lines held back
   for Alex's drills" (`Counts.java`, shown in `docs/NUMBERS.md`), which is program output.
+
+### P3. The drill test message names no missing file (2026-11-26)
+
+- The `@Disabled` text of `ProhibitRouteTest`, the one skipped test, pointed readers at a cheat sheet that is not in
+  the repo. Only the string literal changed, to "A practice exercise left unimplemented on purpose.", split over the
+  same two lines as before ("A practice exercise left " on line 21, `+ "unimplemented on purpose."` on line 22), so
+  no counted line was added or removed. No other change: the Javadoc and the test body are as they were.
+- `.\demo.cmd counts` after the edit printed the same text as before it, byte for byte (`fc /b`): 2800 counted
+  lines in 64 files, longest line 120 characters, largest class 110 lines, so `docs/NUMBERS.md` and its drift test
+  in `ReadmeBlocksTest` still hold. Free memory was read before the run; the first reading was under the floor of
+  this pass, and the run started only after two later readings were above it.
+- `docs/evidence/acceptance.txt` criterion 1 quotes the old text as it was recorded on 2026-11-24, and is left so.
