@@ -30,7 +30,7 @@ After 5 steps both tables send every address the same way, no address took a thi
 
 The switch table here is an invented model: its file format, actions and capacity rule belong to this repo. The tool reads its own text files, not real ip route output, netlink or any switch.
 
-Commissioned by Alex. Researched, chosen, designed, written and tested by AI agents. <!-- Role line: a draft for Alex to confirm or rewrite before any push. -->
+Commissioned by Alex. Researched, chosen, designed, written and tested by AI agents.
 
 Run it with `.\demo.cmd` on Windows or `./demo.sh` elsewhere. Tested on JDK 26 only; the demo scripts ask for JDK 22 or newer, and the build compiles at release level 21.
 
