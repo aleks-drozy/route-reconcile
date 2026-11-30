@@ -1432,3 +1432,11 @@ first, before the README Limits line about it changes; and the counts line about
   2354 and 2798 MB, after which it ran (the two re-checks came 37 and 72 seconds after the low reading, sooner than
   the two minutes the pass allows); then 3131, 3181 and 3171 MB. Every reading is in `C:\scratch\round4-memory.log`,
   outside the repo. The final `.\mvnw.cmd -B verify` ran after this entry was written.
+
+### Published (2026-11-30)
+
+- Alex decided on 2026-11-30 to publish the repo now and to learn it later. The README role line is confirmed as
+  written and its draft lead-in is removed. History, tags, branches and the author email are left as they are;
+  only `main` is pushed, to github.com/aleks-drozy, as a private copy first.
+- The workflow's first run on GitHub Actions passed on both legs, Ubuntu and Windows, and the repo was then made
+  public. The README line that said the workflow had not run now says so.

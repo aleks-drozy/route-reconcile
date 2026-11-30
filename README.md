@@ -145,7 +145,7 @@ changed. An AI agent copied these timings from that file; no test compares them 
 - Printed lines stay within 100 characters for the committed cases only, which `GridPrinterTest` checks. A long set
   of next hops can pass that.
 - Built and run on JDK 26 only.
-- The workflow file `.github/workflows/ci.yml` has not been run.
+- The workflow file `.github/workflows/ci.yml` first ran on GitHub Actions on 2026-11-30 and passed on Ubuntu and Windows.
 
 ## Next step (not built)
 
